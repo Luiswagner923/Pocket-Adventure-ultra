@@ -75,6 +75,7 @@
   }
 
   function sync() {
+    if (document.hidden) return;
     const key = desiredKey();
     const src = key ? resolve(key) : null;
     // each new encounter / gym visit starts its track from the top; other tracks resume where they left off
@@ -115,6 +116,11 @@
     },
     restart() { if (current) { try { audio(current).currentTime = 0; } catch (_) {} } sync(); }
   };
+  // pause music when the app / tab goes to the background, resume when it comes back
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (current) { const a = audio(current); clearInterval(a._fadeT); a.pause(); } }
+    else sync();
+  });
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => setTimeout(sync, 0), { capture: true, passive: true }));
   setInterval(sync, 400);
 })();

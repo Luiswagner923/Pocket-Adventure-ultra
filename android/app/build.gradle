@@ -1,0 +1,35 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'com.luiswagner.pocketadventure'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.luiswagner.pocketadventure'
+        minSdk 24
+        targetSdk 34
+        // GitHub fills these in with the build number so every new APK installs over the old one
+        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionName "25." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
+    }
+
+    buildTypes {
+        debug { minifyEnabled false }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // keep music and video uncompressed so they stream smoothly
+    androidResources {
+        noCompress 'mp3', 'mp4', 'webm', 'ogg'
+    }
+}
+
+dependencies {
+    implementation 'androidx.webkit:webkit:1.11.0'
+}

@@ -1429,7 +1429,7 @@
   var pref=false;try{pref=localStorage.getItem('pa_reduce_motion')==='1'||window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
   applyRM(pref);
   if(rm)rm.addEventListener('click',function(e){e.stopPropagation();var on=!document.body.classList.contains('reduce-motion');applyRM(on);try{localStorage.setItem('pa_reduce_motion',on?'1':'0')}catch(e){}});
-  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && !/PocketAdventureApp/.test(navigator.userAgent)){ /* the Android app serves files itself */
     window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(reg){
       try{if(localStorage.getItem('pa_precache_v1'))return;var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;
       var B='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/',u=[];for(var i=1;i<=151;i++){u.push(B+i+'.gif',B+'back/'+i+'.gif')}
