@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#0e2f21" />
 <title>Pocket Adventure — Kanto Region</title>
 <link rel="stylesheet" href="./styles.css" />
+<script>/* phone performance mode: Android app, or touch phones/tablets. Override with ?lite=1 / ?lite=0 */
+(function(){try{var q=location.search.match(/[?&]lite=(\d)/),ua=navigator.userAgent,lite=/PocketAdventureApp/.test(ua)||(matchMedia('(pointer: coarse)').matches&&Math.min(screen.width,screen.height)<900);if(q)lite=q[1]==='1';if(lite)document.documentElement.classList.add('pa-lite');}catch(e){}})();</script>
 <link rel="manifest" href="./manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
@@ -1314,6 +1316,7 @@
 
 
 <script src="./js/data/evolutions.js" defer></script>
+<script src="./js/core/video-fit.js" defer></script>
 <script src="./js/core/music.js" defer></script>
 <script src="./js/core/core.js" defer></script>
 <script src="./js/scenes/press-start.js" defer></script>

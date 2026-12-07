@@ -121,3 +121,17 @@
 #press-start .ps-glow { background: radial-gradient(circle, rgba(52,211,153,.2), transparent 65%); }
 @keyframes psLogo { from { opacity: 0; transform: scale(.85); } }
 @keyframes psFloat { 50% { transform: translateY(-6px); } }
+
+/* =================== Phone performance mode (html.pa-lite) =================== */
+/* Same look, without the effects that are expensive on phones. */
+html.pa-lite *, html.pa-lite *::before, html.pa-lite *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.pa-lite #sanctuary-screen .sanctuary-bg-img { filter: none !important; animation: none !important; }
+html.pa-lite #sanctuary-screen .sl-near { display: none !important; }
+html.pa-lite #sanctuary-screen .sl-rays { mix-blend-mode: normal; }
+html.pa-lite #sanctuary-screen .sl-rays i { filter: none; animation: none; opacity: .8; background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(255,247,200,.26), rgba(255,247,200,.06) 60%, transparent 80%); }
+html.pa-lite #sanctuary-screen[data-sl-time="sunset"] .sl-rays i { background: radial-gradient(ellipse 50% 100% at 50% 0%, rgba(255,170,90,.28), rgba(255,140,80,.06) 60%, transparent 80%); }
+html.pa-lite #sanctuary-screen .sl-mist i { filter: none; animation: none; }
+html.pa-lite #sanctuary-screen .sl-leaves i:nth-child(n+4) { display: none; }
+html.pa-lite #sanctuary-screen .sl-fg { filter: none; }
+/* glass panels lose their blur, so make them a little more solid */
+html.pa-lite .sanc-status-card, html.pa-lite .sanc-speech, html.pa-lite .sanc-companion-banner, html.pa-lite .sanc-gift, html.pa-lite .fx-scene .fx-panel { background-color: rgba(8, 18, 16, .82) !important; }

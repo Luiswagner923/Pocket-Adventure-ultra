@@ -268,7 +268,7 @@
     }
 
     function resizeSancCanvas() {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = document.documentElement.classList.contains('pa-lite') ? 1 : Math.min(window.devicePixelRatio || 1, 2);
       fxCanvas.width = Math.floor(window.innerWidth * dpr);
       fxCanvas.height = Math.floor(window.innerHeight * dpr);
       fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);

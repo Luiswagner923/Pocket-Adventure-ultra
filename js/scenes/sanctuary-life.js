@@ -5,6 +5,7 @@
   const PA = () => window.__PA;
   const C = () => window.__CORE;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const LITE = document.documentElement.classList.contains('pa-lite');
   const SHOW_TEAM = false; // extra party Pokémon roaming the Sanctuary (turned off by request)
   let arena, bgLayer, farImg, nearImg, built = false;
   let friends = [], partyKey = '', lastTs = 0, keyCheckT = 0;
@@ -28,6 +29,7 @@
     if (!arena || !farImg) return false;
     nearImg = document.createElement('div'); nearImg.className = 'sanctuary-bg-img sl-near'; nearImg.setAttribute('aria-hidden', 'true');
     farImg.after(nearImg);
+    if (LITE) nearImg.style.display = 'none';
     const add = (cls, html = '') => { const d = document.createElement('div'); d.className = cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = html; return d; };
     nearImg.after(add('sl-rays', '<i></i><i></i><i></i><i></i>'), add('sl-mist', '<i></i><i></i>'));
     bgLayer.appendChild(add('sl-vignette'));
@@ -167,6 +169,7 @@
     if (!built) { built = build(); if (!built) return; }
     const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016; lastTs = ts;
     // parallax: pointer/tilt plus a slow idle sway
+    if (LITE) { screen().dataset.slTime = timeMode(); return; } // performance mode: no per-frame parallax
     const sway = Math.sin(ts * 0.00025);
     curX += (ptrX - curX) * Math.min(1, dt * 3); curY += (ptrY - curY) * Math.min(1, dt * 3);
     farImg.style.translate = `${(-curX * 6 + sway * 4).toFixed(1)}px ${(-curY * 4).toFixed(1)}px`;
