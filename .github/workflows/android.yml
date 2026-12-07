@@ -1,0 +1,48 @@
+name: Build Android app
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the game files
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Put the game inside the app
+        run: |
+          mkdir -p android/app/src/main/assets/www
+          rsync -a --exclude 'android' --exclude '.github' --exclude '.git' --exclude 'tests' --exclude '*.zip' ./ android/app/src/main/assets/www/
+
+      - name: Build the APK
+        working-directory: android
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk PocketAdventure.apk
+
+      - name: Publish the APK as a download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-build-${{ github.run_number }}
+          name: Pocket Adventure (build ${{ github.run_number }})
+          body: Download PocketAdventure.apk below and open it on your Android phone to install.
+          files: PocketAdventure.apk
+          make_latest: true
