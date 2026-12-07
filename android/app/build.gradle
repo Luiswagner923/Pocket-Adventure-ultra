@@ -11,7 +11,7 @@ android {
         minSdk 24
         targetSdk 34
         // GitHub fills these in with the build number so every new APK installs over the old one
-        versionCode (System.getenv('GITHUB_RUN_NUMBER') ?: '1').toInteger()
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
         versionName "25." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
@@ -22,11 +22,6 @@ android {
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
-    }
-
-    // keep music and video uncompressed so they stream smoothly
-    androidResources {
-        noCompress 'mp3', 'mp4', 'webm', 'ogg'
     }
 }
 
