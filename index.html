@@ -1,0 +1,1442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0e2f21" />
+<title>Pocket Adventure — Kanto Region</title>
+<link rel="stylesheet" href="./styles.css" />
+<link rel="manifest" href="./manifest.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-title" content="Pocket Adventure" />
+<style>
+  .save-tools{display:flex;gap:6px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+  .save-tools .pill-btn{font-size:11.5px;opacity:.85;white-space:nowrap;padding:8px 10px}
+  @media (prefers-reduced-motion: reduce){
+    *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+  }
+  body.reduce-motion *,body.reduce-motion *::before,body.reduce-motion *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
+</style>
+<link rel="stylesheet" href="./css/facilities.css" />
+<link rel="stylesheet" href="./css/battle-ui.css" />
+<link rel="stylesheet" href="./css/scenes.css" />
+</head>
+<body>
+
+<!-- BACKGROUND MUSIC TRACKS -->
+<!-- Music: drop MP3s into the music/ folder (title, starter, sanctuary, explore, battle, gym). See music/README.txt -->
+<audio id="bgm-title" preload="none"></audio>
+<audio id="bgm-lab" preload="none"></audio>
+<audio id="bgm-explore" preload="none"></audio>
+<audio id="bgm-battle" preload="none"></audio>
+
+<!-- SCREEN 1: START SCREEN -->
+<section id="start-screen" class="screen active">
+  <canvas id="fallback-canvas"></canvas>
+  <video id="intro-video" class="bg-video visible" src="./media/intro.mp4" playsinline webkit-playsinline muted autoplay preload="auto"></video>
+  <video id="loop-video" class="bg-video hidden" src="./media/loop.webm" playsinline webkit-playsinline muted loop preload="auto"></video>
+  <div id="video-vignette" class="video-vignette"></div>
+
+  <div class="top-bar">
+    <button id="replay-btn" class="pill-btn" style="display:none;" title="Replay Intro">↻ Replay</button>
+    <button id="music-btn" class="pill-btn icon-btn" title="Toggle Music" aria-label="Toggle Music">🔇</button>
+  </div>
+
+  <button id="skip-hint" class="pill-btn">Skip Intro ▸</button>
+
+  <div id="title-overlay" class="title-overlay">
+    <div class="logo-wrap">
+      <h1 class="logo-main">POCKET<br/>ADVENTURE</h1>
+      <div class="region-ribbon">
+        <span class="region-dot"></span>
+        <span>KANTO REGION</span>
+        <span class="region-dot"></span>
+      </div>
+    </div>
+
+    <div class="cta-stack">
+      <button id="btn-new-game" class="btn-primary">★ Start New Game</button>
+      <button id="btn-continue" class="btn-secondary" disabled>
+        <span class="main-label">Continue Game</span>
+        <span id="continue-sub" class="sub-label">No Save Data Found</span>
+      </button>
+      <div class="save-tools">
+        <button id="btn-export-save" class="pill-btn" type="button">⬇ Export Save</button>
+        <button id="btn-import-save" class="pill-btn" type="button">⬆ Import Save</button>
+        <button id="btn-reduce-motion" class="pill-btn" type="button" aria-pressed="false">✨ Effects: On</button>
+        <input id="import-save-input" type="file" accept="application/json,.json" hidden />
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SCREEN 2: PROFESSOR OAK'S LAB — CHOOSE YOUR KANTO STARTER -->
+<section id="starter-screen" class="screen">
+  <div class="starter-bg-layer" id="biome-bg-layer">
+    <div class="biome-slide biome-grass active" data-biome="grass"></div>
+    <div class="biome-slide biome-fire" data-biome="fire"></div>
+    <div class="biome-slide biome-water" data-biome="water"></div>
+    <div class="biome-slide biome-electric" data-biome="electric"></div>
+    <div id="biome-pill" class="biome-pill">🌿 VIRIDIAN FOREST</div>
+  </div>
+  <div class="starter-bg-scrim"></div>
+  <div class="starter-shell">
+    <div class="starter-header">
+      <button id="btn-back-title" class="pill-btn">‹ Title</button>
+      <div class="starter-title-badge">Oak's Research Lab</div>
+      <button id="music-btn-2" class="pill-btn icon-btn" title="Toggle Music">🔇</button>
+    </div>
+
+    <!-- INTERACTIVE STAGE WITH LIVE ELEMENTAL PARTICLES & MOVE VFX -->
+    <div id="stage-card" class="stage-card">
+      <canvas id="stage-canvas"></canvas>
+      <div id="stage-flash" class="stage-flash"></div>
+
+      <div class="stage-top-badges">
+        <span id="shiny-pill" class="shiny-badge hidden">✨ SHINY</span>
+        <button id="btn-shiny-toggle" class="mini-pill" title="Toggle Shiny Preview">✨ Shiny</button>
+      </div>
+
+      <div class="starter-art-wrap">
+        <div class="starter-ring"></div>
+        <img id="starter-img" alt="Starter Pokémon" />
+        <div id="move-banner" class="move-banner">EMBER!</div>
+      </div>
+
+      <!-- INTERACTIVE POKÉ BALL LAB DESK -->
+      <div class="lab-desk">
+        <div class="lab-desk-label">TAP A POKÉ BALL TO RELEASE</div>
+        <div id="starter-tabs" class="pokeball-tray"></div>
+      </div>
+    </div>
+
+    <!-- PROFESSOR OAK LIVE COMMENTARY -->
+    <div class="oak-box">
+      <div class="oak-avatar" aria-hidden="true">🧪</div>
+      <div class="oak-content">
+        <div class="oak-name">PROF. OAK</div>
+        <p id="oak-text" class="oak-text"></p>
+      </div>
+    </div>
+
+    <!-- STARTER INFO / STATS / EVO LINE CARD -->
+    <div class="info-card">
+      <div class="info-top">
+        <div>
+          <h2 id="poke-name" class="poke-name">Bulbasaur</h2>
+          <div id="poke-meta" class="poke-meta">#001 · Seed Pokémon</div>
+        </div>
+        <div id="type-row" class="type-row"></div>
+      </div>
+
+      <div class="panel-toggle-row">
+        <button id="tab-stats" class="seg-btn active">Base Stats</button>
+        <button id="tab-evo" class="seg-btn">Evo Line</button>
+      </div>
+
+      <!-- STATS PANEL -->
+      <div id="panel-stats" class="info-panel active">
+        <div class="stats-grid">
+          <div class="stat-item">
+            <div class="stat-head"><span>HP</span><span id="stat-hp-val">45</span></div>
+            <div class="stat-track"><div id="stat-hp-bar" class="stat-fill" style="background:#4ade80;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-head"><span>ATK</span><span id="stat-atk-val">49</span></div>
+            <div class="stat-track"><div id="stat-atk-bar" class="stat-fill" style="background:#fb923c;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-head"><span>DEF</span><span id="stat-def-val">49</span></div>
+            <div class="stat-track"><div id="stat-def-bar" class="stat-fill" style="background:#38bdf8;"></div></div>
+          </div>
+          <div class="stat-item">
+            <div class="stat-head"><span>SPD</span><span id="stat-spd-val">45</span></div>
+            <div class="stat-track"><div id="stat-spd-bar" class="stat-fill" style="background:#facc15;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EVOLUTION LINE PANEL -->
+      <div id="panel-evo" class="info-panel">
+        <div class="evo-header-row">
+          <span class="evo-hint">Tap silhouettes to reveal evolutions</span>
+          <button id="btn-evo-reveal" class="mini-pill">👁 Reveal All</button>
+        </div>
+        <div id="evo-chain" class="evo-chain"></div>
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <div class="info-actions">
+        <button id="btn-cry" class="btn-utility" title="Play Cry">🔊 Cry</button>
+        <button id="btn-move" class="btn-utility btn-move" title="Preview Signature Move">⚡ Vine Whip</button>
+        <button id="btn-choose" class="btn-primary btn-choose-main">Choose</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAINER REGISTRATION MODAL -->
+<div id="reg-modal" class="modal-backdrop">
+  <div class="modal-card">
+    <h2 id="reg-title">Bond with Bulbasaur</h2>
+    <p id="reg-sub" style="margin:0;font-size:13px;color:#cbd5e1;">Enter your Trainer name to register your official Kanto Trainer Card.</p>
+    <input id="trainer-name-input" class="modal-input" type="text" maxlength="16" placeholder="Trainer Name (e.g., Red)" />
+    <div class="modal-row">
+      <button id="btn-reg-cancel" class="btn-ghost">Cancel</button>
+      <button id="btn-reg-confirm" class="btn-primary" style="flex:1.4;padding:13px;font-size:14px;">Bond Partner ★</button>
+    </div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN BOND FLASH & KANTO TRAINER CARD MODAL -->
+<div id="bond-flash-overlay" class="bond-flash-overlay"></div>
+<div id="bonded-modal" class="modal-backdrop">
+  <div class="trainer-card-wrap">
+    <div id="trainer-card" class="trainer-card">
+      <div class="tc-top">
+        <div>
+          <div class="tc-region">KANTO LEAGUE · TRAINER CARD</div>
+          <div id="tc-name" class="tc-name">RED</div>
+        </div>
+        <div class="tc-id-box">
+          <div class="tc-id-label">ID No.</div>
+          <div id="tc-id" class="tc-id">48291</div>
+        </div>
+      </div>
+
+      <div class="tc-body">
+        <div class="tc-partner-art">
+          <img id="bonded-img" alt="Partner" />
+          <span id="tc-shiny-tag" class="tc-shiny-tag hidden">✨ SHINY</span>
+        </div>
+        <div class="tc-details">
+          <div class="tc-row"><span>PARTNER</span><strong id="tc-partner">Bulbasaur</strong></div>
+          <div class="tc-row"><span>LEVEL</span><strong>Lv. 5</strong></div>
+          <div class="tc-row"><span>SIGNATURE</span><strong id="tc-move">Vine Whip</strong></div>
+          <div class="tc-row"><span>HOMETOWN</span><strong>Pallet Town</strong></div>
+          <div class="tc-row"><span>BADGES</span><strong>0 / 8</strong></div>
+        </div>
+      </div>
+
+      <div class="tc-footer">
+        <span id="tc-date">Started Today</span>
+        <span class="tc-seal">★ OFFICIAL PARTNER ★</span>
+      </div>
+    </div>
+
+    <button id="btn-bonded-done" class="btn-primary" style="margin-top:14px;padding:15px;font-size:14px;">Continue to Egg Hatchery ▸</button>
+  </div>
+</div>
+
+
+<!-- SCREEN 3: STARTER EGG HATCHERY (POST-STARTER SELECTION) -->
+<section id="hatch-screen" class="screen">
+  <div class="starter-bg-layer" id="hatch-bg-layer">
+    <div class="hatch-biome-slide hatch-sanctuary active" data-hbiome="sanctuary"></div>
+    <div class="hatch-biome-slide biome-grass" data-hbiome="grass"></div>
+    <div class="hatch-biome-slide biome-fire" data-hbiome="fire"></div>
+    <div class="hatch-biome-slide biome-water" data-hbiome="water"></div>
+    <div class="hatch-biome-slide biome-electric" data-hbiome="electric"></div>
+    <div class="hatch-ambient-wash" id="hatch-ambient-wash"></div>
+  </div>
+  <div class="starter-bg-scrim"></div>
+
+  <div class="starter-shell hatch-shell">
+    <div class="starter-header">
+      <button id="btn-back-starter" class="pill-btn">‹ Starters</button>
+      <div class="starter-title-badge">Kanto Egg Incubator</div>
+      <button id="music-btn-3" class="pill-btn icon-btn" title="Toggle Music">🔇</button>
+    </div>
+
+    <!-- SANCTUARY & BIOME SWITCHER BAR -->
+    <div class="hatch-biome-bar" role="group" aria-label="Incubator Environment">
+      <button class="hbiome-chip active" data-set-hbiome="sanctuary">🏛️ Sanctuary</button>
+      <button class="hbiome-chip" data-set-hbiome="grass">🌿 Forest</button>
+      <button class="hbiome-chip" data-set-hbiome="fire">🌋 Lava</button>
+      <button class="hbiome-chip" data-set-hbiome="water">🌊 Coast</button>
+      <button class="hbiome-chip" data-set-hbiome="electric">⚡ Twilight</button>
+    </div>
+
+    <!-- INCUBATOR STAGE & ANIMATED EGG CANVAS -->
+    <div id="hatch-stage-card" class="stage-card hatch-stage-card">
+      <canvas id="hatch-canvas"></canvas>
+      <div id="hatch-flash" class="stage-flash"></div>
+
+      <div class="stage-top-badges">
+        <span id="hatch-stage-pill" class="hatch-status-pill">STAGE 1 · RESTING</span>
+        <span id="hatch-shiny-pill" class="shiny-badge hidden">✨ SHINY HATCH</span>
+      </div>
+
+      <!-- INTERACTIVE EGG + PEDESTAL -->
+      <div id="egg-tap-zone" class="egg-pedestal-wrap" title="Tap egg to warm it">
+        <div id="egg-aura" class="egg-aura"></div>
+        <div id="egg-vessel" class="egg-vessel stage-0">
+          <svg class="egg-svg" viewBox="0 0 140 175" aria-hidden="true">
+            <defs>
+              <radialGradient id="eggShellGrad" cx="38%" cy="30%" r="68%">
+                <stop offset="0%" stop-color="#fffdf7"/>
+                <stop offset="55%" stop-color="#f5edd6"/>
+                <stop offset="100%" stop-color="#d6c5a3"/>
+              </radialGradient>
+              <radialGradient id="eggInnerGlow" cx="50%" cy="52%" r="48%">
+                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <!-- Shell Body -->
+            <path d="M70 10 C106 10, 128 66, 128 112 C128 148, 102 166, 70 166 C38 166, 12 148, 12 112 C12 66, 34 10, 70 10 Z" fill="url(#eggShellGrad)" stroke="#bfa980" stroke-width="2.5"/>
+            <!-- Kanto Spots -->
+            <ellipse cx="44" cy="64" rx="11" ry="15" transform="rotate(-18 44 64)" fill="#4ade80" opacity="0.72"/>
+            <ellipse cx="96" cy="84" rx="13" ry="17" transform="rotate(20 96 84)" fill="#38bdf8" opacity="0.68"/>
+            <ellipse cx="52" cy="126" rx="14" ry="11" transform="rotate(12 52 126)" fill="#fb923c" opacity="0.68"/>
+            <ellipse cx="92" cy="134" rx="9" ry="12" transform="rotate(-15 92 134)" fill="#facc15" opacity="0.72"/>
+            <!-- Inner Light Leak -->
+            <ellipse class="egg-core-glow" cx="70" cy="96" rx="44" ry="54" fill="url(#eggInnerGlow)"/>
+            <!-- Progressive Fracture Lines -->
+            <g class="egg-cracks crack-group-1">
+              <polyline points="68,46 61,62 72,74 64,88" fill="none" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="68,46 61,62 72,74 64,88" fill="none" stroke="#78350f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <g class="egg-cracks crack-group-2">
+              <polyline points="72,74 88,82 81,98 95,110" fill="none" stroke="#fef08a" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="72,74 88,82 81,98 95,110" fill="none" stroke="#78350f" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="64,88 46,96 54,114 40,126" fill="none" stroke="#fef08a" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="64,88 46,96 54,114 40,126" fill="none" stroke="#78350f" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+            <g class="egg-cracks crack-group-3">
+              <polyline points="32,88 50,94 64,88 81,98 106,92" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="64,88 70,118 62,138" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </g>
+          </svg>
+        </div>
+
+        <!-- HATCHED POKÉMON REVEAL (HIDDEN UNTIL 100% HATCH) -->
+        <div id="hatched-reveal-wrap" class="hatched-reveal-wrap hidden">
+          <div class="starter-ring"></div>
+          <img id="hatched-img" alt="Hatched Pokémon" />
+        </div>
+
+        <div class="pedestal-base">
+          <div class="pedestal-ring"></div>
+        </div>
+      </div>
+
+      <!-- WARMTH METER -->
+      <div class="warmth-box">
+        <div class="warmth-head">
+          <span id="warmth-label">INCUBATION WARMTH</span>
+          <span id="warmth-pct">0%</span>
+        </div>
+        <div class="warmth-track">
+          <div id="warmth-fill" class="warmth-fill"></div>
+          <span class="warmth-tick" style="left:33%;"></span>
+          <span class="warmth-tick" style="left:66%;"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- OAK / INCUBATOR COMMENTARY -->
+    <div class="oak-box">
+      <div class="oak-avatar" aria-hidden="true">🥚</div>
+      <div class="oak-content">
+        <div class="oak-name">INCUBATOR LOG</div>
+        <p id="hatch-oak-text" class="oak-text">Tap the egg to warm its shell! Cracks appear at 33% and 66% warmth.</p>
+      </div>
+    </div>
+
+    <!-- PRE-HATCH CONTROLS OR HATCHED RESULT CARD -->
+    <div id="hatch-controls-card" class="info-card">
+      <div class="info-actions">
+        <button id="btn-warm-egg" class="btn-primary btn-choose-main">🔥 Tap / Hold Warm</button>
+        <button id="btn-quick-hatch" class="btn-utility btn-move" title="Fast-hatch for quick testing">⚡ Quick Hatch</button>
+      </div>
+    </div>
+
+    <div id="hatch-result-card" class="info-card hidden">
+      <div class="info-top">
+        <div>
+          <h2 id="hatched-name" class="poke-name">Eevee</h2>
+          <div id="hatched-meta" class="poke-meta">#133 · Evolution Pokémon · Lv. 1</div>
+        </div>
+        <div id="hatched-types" class="type-row"></div>
+      </div>
+      <p id="hatched-desc" class="poke-desc"></p>
+      <div class="info-actions">
+        <button id="btn-hatched-cry" class="btn-utility">🔊 Cry</button>
+        <button id="btn-hatch-another" class="btn-utility">🥚 New Egg</button>
+        <button id="btn-save-hatch" class="btn-primary btn-choose-main">Explore Route 1 ★</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ==================== SCREEN 4: EXPLORE MODE (KANTO ROUTE 1) ==================== -->
+<!-- SCREEN 4: HOME SANCTUARY SCREEN (V18 - LIVING MEADOW + PRO POKÉDEX) -->
+<section id="sanctuary-screen" class="screen">
+  <div class="sanctuary-bg-layer">
+    <div class="sanctuary-bg-img"></div>
+    <div id="sanctuary-time-tint" class="sanctuary-time-tint time-day"></div>
+    <div id="sanctuary-mood-tint" class="sanctuary-mood-tint"></div>
+    <div class="sanctuary-bg-scrim"></div>
+  </div>
+  <canvas id="sanctuary-fx-canvas"></canvas>
+
+  <div class="sanctuary-shell">
+    <!-- TOP BAR -->
+    <div class="sanctuary-topbar">
+      <button id="btn-sanc-hatchery" class="fg-top-btn" title="Visit Kanto Egg Hatchery"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M16 4.5C11.2 4.5 8 11.4 8 18C8 23.4 11.3 27.5 16 27.5C20.7 27.5 24 23.4 24 18C24 11.4 20.8 4.5 16 4.5Z" stroke="#F6E2B3" stroke-width="1.65"/>
+  <circle cx="13" cy="17.5" r="2.2" stroke="#E5C07B" stroke-width="1.35"/>
+  <circle cx="19.2" cy="21" r="2.5" stroke="#E5C07B" stroke-width="1.35"/>
+  <path d="M16 9.5L17 11.5L19 12.5L17 13.5L16 15.5L15 13.5L13 12.5L15 11.5L16 9.5Z" fill="#FFFDF5" opacity="0.9"/>
+</svg><span>Hatchery</span><span id="sanc-egg-dot" class="v20-notif-dot hidden"></span></button>
+      <div class="sanctuary-title-pill">
+        <span class="sanc-dot"></span>
+        <span>HOME SANCTUARY</span>
+      </div>
+      <div class="sanc-top-right">
+        <button id="btn-sanc-decor" class="pill-btn icon-btn" title="Decorate Sanctuary" aria-label="Decorate Sanctuary">🎨</button>
+        <button id="btn-sanc-time" class="pill-btn icon-btn" title="Switch Time of Day">☀️</button>
+        <button id="btn-sanc-music" class="pill-btn icon-btn" title="Toggle Music" aria-label="Toggle Music">🔇</button>
+      </div>
+    </div>
+
+    <!-- COMPACT CARE HUD CARD -->
+    <div class="sanc-status-card">
+      <div class="sanc-header-row">
+        <div class="sanc-id-group">
+          <span id="sanc-dex-tag" class="sanc-dex-tag">#025</span>
+          <strong id="sanc-mon-name" class="sanc-mon-name">Pikachu</strong>
+          <span id="sanc-mon-lv" class="sanc-mon-lv">Lv. 5</span>
+        </div>
+        <div id="sanc-role-badges" class="sanc-role-badges"></div>
+      </div>
+
+      <div class="sanc-sub-row">
+        <div id="sanc-type-pills" class="wb-mini-types"></div>
+        <div id="sanc-bond-badge" class="sanc-bond-badge">❤️ Bond Lv. 1</div>
+      </div>
+
+      <div class="sanc-hp-row">
+        <span class="sanc-meter-lbl">HP</span>
+        <div class="sanc-hp-track"><div id="sanc-hp-fill" class="sanc-hp-fill" style="width:100%;"></div></div>
+        <span id="sanc-hp-text" class="sanc-hp-text">20 / 20</span>
+      </div>
+
+      <div class="sanc-meters-grid">
+        <div class="sanc-meter">
+          <div class="sanc-meter-head"><span>❤️ Bond</span><span id="sanc-val-bond">55%</span></div>
+          <div class="sanc-meter-track"><div id="sanc-bar-bond" class="sanc-meter-fill fill-bond" style="width:55%;"></div></div>
+        </div>
+        <div class="sanc-meter">
+          <div class="sanc-meter-head"><span>🍎 Fullness</span><span id="sanc-val-hunger">78%</span></div>
+          <div class="sanc-meter-track"><div id="sanc-bar-hunger" class="sanc-meter-fill fill-hunger" style="width:78%;"></div></div>
+        </div>
+        <div class="sanc-meter">
+          <div class="sanc-meter-head"><span>🫧 Clean</span><span id="sanc-val-clean">82%</span></div>
+          <div class="sanc-meter-track"><div id="sanc-bar-clean" class="sanc-meter-fill fill-clean" style="width:82%;"></div></div>
+        </div>
+        <div class="sanc-meter">
+          <div class="sanc-meter-head"><span>⚡ Energy</span><span id="sanc-val-energy">86%</span></div>
+          <div class="sanc-meter-track"><div id="sanc-bar-energy" class="sanc-meter-fill fill-energy" style="width:86%;"></div></div>
+        </div>
+      </div>
+    </div>
+
+        <!-- V24.5 FROSTED GLASS & GOLD FILIGREE FACILITY MEDALLIONS -->
+    <div class="sanc-facility-bar" aria-label="Sanctuary Facilities">
+      <button id="btn-sanc-center" class="fg-medallion-btn fg-center" title="Chansey Pokémon Center">
+        <span class="fg-ring"><svg class="fg-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="18" cy="18" r="13" stroke="#F6E2B3" stroke-width="1.6"/>
+  <path d="M5.5 18H12.5M23.5 18H30.5" stroke="#E5C07B" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="18" cy="18" r="5.5" stroke="#FFFDF5" stroke-width="1.5"/>
+  <path d="M18 14.5V21.5M14.5 18H21.5" stroke="#FCA5A5" stroke-width="1.9" stroke-linecap="round"/>
+</svg></span>
+        <span class="fg-lbl">Center</span>
+      </button>
+      <button id="btn-sanc-gyms" class="fg-medallion-btn fg-gym" title="Kanto Gym Circuit">
+        <span class="fg-ring"><svg class="fg-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M18 4.5L29 9.2V17.6C29 24.4 24.3 29.2 18 31.5C11.7 29.2 7 24.4 7 17.6V9.2L18 4.5Z" stroke="#F6E2B3" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M18 8.2L25.8 11.5V17.4C25.8 22.3 22.5 25.8 18 27.6C13.5 25.8 10.2 22.3 10.2 17.4V11.5L18 8.2Z" stroke="#E5C07B" stroke-width="1" opacity="0.55"/>
+  <path d="M18 11.5L20 15.6L24.5 16.2L21.2 19.3L22 23.8L18 21.6L14 23.8L14.8 19.3L11.5 16.2L16 15.6L18 11.5Z" fill="#FFFDF5" stroke="#F6E2B3" stroke-width="0.9" stroke-linejoin="round"/>
+</svg><span id="sanc-badge-mini" class="fg-badge-pill">0/8</span></span>
+        <span class="fg-lbl">Gyms</span>
+      </button>
+      <button id="btn-sanc-shop" class="fg-medallion-btn fg-shop" title="Kanto Poké Mart">
+        <span class="fg-ring"><svg class="fg-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M12.5 13V10.2C12.5 7.4 14.9 5.5 18 5.5C21.1 5.5 23.5 7.4 23.5 10.2V13" stroke="#E5C07B" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="7.5" y="12.5" width="21" height="17.5" rx="3.5" stroke="#F6E2B3" stroke-width="1.6"/>
+  <path d="M7.5 17.2H28.5" stroke="#E5C07B" stroke-width="1.2" opacity="0.6"/>
+  <circle cx="18" cy="23.2" r="3.4" stroke="#93C5FD" stroke-width="1.5"/>
+  <circle cx="18" cy="23.2" r="1.2" fill="#FFFDF5"/>
+</svg></span>
+        <span class="fg-lbl">Poké Mart</span>
+      </button>
+      <button id="btn-sanc-quests" class="fg-medallion-btn fg-quest" title="Kanto Ranger Quests">
+        <span class="fg-ring"><svg class="fg-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="9.5" y="6.5" width="17" height="23" rx="2.5" stroke="#F6E2B3" stroke-width="1.6"/>
+  <path d="M7 9.5H29M7 26.5H29" stroke="#E5C07B" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M13.5 14H22.5M13.5 18H21M13.5 22H17.5" stroke="#FFFDF5" stroke-width="1.45" stroke-linecap="round" opacity="0.88"/>
+  <path d="M22.5 19.5L23.6 21.7L25.8 22.8L23.6 23.9L22.5 26.1L21.4 23.9L19.2 22.8L21.4 21.7L22.5 19.5Z" fill="#D8B4FE"/>
+</svg><span id="sanc-quest-dot" class="v20-notif-dot hidden"></span></span>
+        <span class="fg-lbl">Quests</span>
+      </button>
+      <button id="btn-sanc-bag" class="fg-medallion-btn fg-bag" title="Trainer Bag">
+        <span class="fg-ring"><svg class="fg-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M13 11V9.5a5 5 0 0 1 10 0V11" stroke="#F6E2B3" stroke-width="1.6" stroke-linecap="round"/>
+  <rect x="8" y="11" width="20" height="18" rx="4" stroke="#F6E2B3" stroke-width="1.6"/>
+  <path d="M8 17.5h20" stroke="#E5C07B" stroke-width="1.5"/>
+  <rect x="15" y="15.5" width="6" height="4.5" rx="1.2" fill="#FCA5A5" stroke="#FFFDF5" stroke-width="1.2"/>
+  <path d="M12 23h3M21 23h3" stroke="#FFFDF5" stroke-width="1.4" stroke-linecap="round" opacity=".85"/>
+</svg></span>
+        <span class="fg-lbl">Bag</span>
+      </button>
+      <button id="btn-sanc-team" class="fg-medallion-btn fg-team" title="Your Team">
+        <span class="fg-ring"><svg class="fg-svg" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="13" cy="14" r="4.2" stroke="#F6E2B3" stroke-width="1.6"/>
+  <circle cx="23.5" cy="14" r="4.2" stroke="#E5C07B" stroke-width="1.6"/>
+  <path d="M6.5 27c.8-4.4 3.4-6.6 6.5-6.6s5.7 2.2 6.5 6.6M17 27c.8-4.4 3.4-6.6 6.5-6.6S29.2 22.6 30 27" stroke="#FFFDF5" stroke-width="1.5" stroke-linecap="round"/>
+</svg></span>
+        <span class="fg-lbl">Team</span>
+      </button>
+    </div>
+
+    <!-- LIVING FREE-ROAMING SANCTUARY MEADOW ARENA -->
+    <div id="sanc-arena" class="sanc-arena">
+      <div id="sanc-speech" class="sanc-speech">Pikachu is exploring the meadow! Tap anywhere to call it or rub to pet!</div>
+
+      <!-- Interactive Props (Ball Toy, Treat, Sleep Cushion) -->
+      <div id="sanc-prop-toy" class="sanc-prop-toy hidden">🎾</div>
+      <div id="sanc-prop-treat" class="sanc-prop-treat hidden">🍓</div>
+      <div id="sanc-sleep-pad" class="sanc-sleep-pad hidden"></div>
+
+      <!-- Living Animated Companion Actor -->
+      <div id="sanc-actor" class="sanc-actor">
+        <div id="sanc-emote" class="sanc-emote hidden">❤️</div>
+        <div id="sanc-zzz-float" class="sanc-zzz-float hidden">💤</div>
+        <div class="sanc-actor-shadow"></div>
+        <img id="sanc-mon-img" class="sanc-mon-img" alt="Sanctuary Pokémon" draggable="false" />
+      </div>
+
+            
+      <div id="sanc-companion-banner" class="sanc-companion-banner">
+        <span>⭐ Explore Companion: <strong id="sanc-active-comp-label">Pikachu (Lv. 5)</strong></span>
+      </div>
+    </div>
+
+    <!-- INLINE FEED TREAT TRAY -->
+    <div id="sanc-feed-tray" class="sanc-feed-tray hidden">
+      <button class="sanc-treat-btn" data-treat="apple">🍎 Apple <small>Free</small></button>
+      <button class="sanc-treat-btn" data-treat="puff">🧁 Poké Puff <small>+Bond</small></button>
+      <button class="sanc-treat-btn" data-treat="oran"><span class="tn">🫐 Oran <span class="tq">×<span id="sanc-qty-oran">0</span></span></span> <small>+HP</small></button>
+      <button class="sanc-treat-btn" data-treat="razz"><span class="tn">🍓 Razz <span class="tq">×<span id="sanc-qty-razz">0</span></span></span> <small>++Bond</small></button>
+    </div>
+
+    <!-- V24.5 FROSTED GLASS CARE PILLS -->
+    <div class="sanc-care-bar">
+      <button id="btn-sanc-play" class="fg-care-pill fg-play">
+        <span class="fg-care-ico"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="16" cy="16" r="10.5" stroke="#F6E2B3" stroke-width="1.6"/>
+  <path d="M9.5 8.5C13 12.2 13 19.8 9.5 23.5M22.5 8.5C19 12.2 19 19.8 22.5 23.5" stroke="#86EFAC" stroke-width="1.5" stroke-linecap="round"/>
+  <path d="M16 11.5L17 14.2L19.7 15.2L17 16.2L16 18.9L15 16.2L12.3 15.2L15 14.2L16 11.5Z" fill="#FFFDF5"/>
+</svg></span>
+        <span class="fg-care-lbl">Play</span>
+      </button>
+      <button id="btn-sanc-feed" class="fg-care-pill fg-feed">
+        <span class="fg-care-ico"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M16 10C13.2 6.2 9.2 7 8.5 9.2C11.5 9.8 13.5 11.2 16 11C18.5 11.2 20.5 9.8 23.5 9.2C22.8 7 18.8 6.2 16 10Z" stroke="#86EFAC" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M16 11C10.8 11 8.5 15.2 9.8 20.2C11 24.6 13.8 27.5 16 27.5C18.2 27.5 21 24.6 22.2 20.2C23.5 15.2 21.2 11 16 11Z" stroke="#F6E2B3" stroke-width="1.6"/>
+  <circle cx="13.5" cy="17" r="1.1" fill="#FDA4AF"/><circle cx="18.5" cy="17.8" r="1.1" fill="#FDA4AF"/><circle cx="16" cy="21.8" r="1.1" fill="#FFFDF5"/>
+</svg></span>
+        <span class="fg-care-lbl">Feed</span>
+      </button>
+      <button id="btn-sanc-bathe" class="fg-care-pill fg-bathe">
+        <span class="fg-care-ico"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="13.5" cy="18.5" r="7.5" stroke="#F6E2B3" stroke-width="1.6"/>
+  <path d="M10.2 15.5C11 14.2 12.4 13.5 13.8 13.5" stroke="#7DD3FC" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="22.8" cy="11.2" r="4.2" stroke="#7DD3FC" stroke-width="1.5"/>
+  <circle cx="23.5" cy="22" r="2.2" stroke="#E5C07B" stroke-width="1.35"/>
+</svg></span>
+        <span class="fg-care-lbl">Bathe</span>
+      </button>
+      <button id="btn-sanc-rest" class="fg-care-pill fg-rest">
+        <span class="fg-care-ico"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <path d="M21.2 21.5C16.2 21.5 12.5 17.6 12.5 12.8C12.5 10 13.8 7.5 15.8 6C10.6 6.6 6.8 11 6.8 16.2C6.8 21.8 11.4 26.2 17 26.2C20.8 26.2 24 24.1 25.6 21C24.2 21.3 22.8 21.5 21.2 21.5Z" stroke="#F6E2B3" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M22.2 7.5L23.1 10L25.6 10.9L23.1 11.8L22.2 14.3L21.3 11.8L18.8 10.9L21.3 10L22.2 7.5Z" fill="#FFFDF5"/>
+</svg></span>
+        <span class="fg-care-lbl">Rest</span>
+      </button>
+    </div>
+
+    
+
+    <!-- V24.5 FROSTED GLASS & GOLD FILIGREE HUB DOCK -->
+    <div class="sanc-hub-dock">
+      <button id="btn-sanc-pokedex" class="fg-hub-btn fg-dex">
+        <span class="fg-hub-ico"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="7" y="4.5" width="18" height="23" rx="3" stroke="#F6E2B3" stroke-width="1.6"/>
+  <circle cx="12.2" cy="9.5" r="2.4" stroke="#7DD3FC" stroke-width="1.5"/>
+  <circle cx="18.2" cy="9" r="0.9" fill="#FCA5A5"/><circle cx="21" cy="9" r="0.9" fill="#FDE68A"/>
+  <rect x="10" y="14.5" width="12" height="7.5" rx="1.5" stroke="#E5C07B" stroke-width="1.35"/>
+  <path d="M10.5 24.5H13.5M17.5 24.5H21.5" stroke="#FFFDF5" stroke-width="1.4" stroke-linecap="round"/>
+</svg></span>
+        <small>Pokédex</small>
+      </button>
+      <button id="btn-sanc-explore" class="fg-explore-cta">
+        <span class="fg-explore-frame">
+          <span class="fg-diamond"></span>
+          <svg class="fg-svg fg-compass" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <circle cx="16" cy="16" r="11.5" stroke="#3B2306" stroke-width="1.5" opacity="0.65"/>
+  <path d="M16 5.5L19.1 12.9L26.5 16L19.1 19.1L16 26.5L12.9 19.1L5.5 16L12.9 12.9L16 5.5Z" fill="#FFFDF5" stroke="#452504" stroke-width="1.4" stroke-linejoin="round"/>
+  <circle cx="16" cy="16" r="2.1" fill="#452504"/>
+</svg>
+          <span class="fg-explore-txt">EXPLORE KANTO</span>
+          <span class="fg-diamond"></span>
+        </span>
+      </button>
+      <button id="btn-sanc-roster" class="fg-hub-btn fg-device">
+        <span class="fg-hub-ico"><svg class="fg-svg" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="8" y="4" width="16" height="24" rx="3.2" stroke="#F6E2B3" stroke-width="1.6"/>
+  <rect x="10.8" y="7.5" width="10.4" height="13.5" rx="1.5" stroke="#7DD3FC" stroke-width="1.35"/>
+  <circle cx="16" cy="14.2" r="3" stroke="#FFFDF5" stroke-width="1.35"/>
+  <path d="M13 14.2H19" stroke="#7DD3FC" stroke-width="1.2"/>
+  <path d="M13.8 24.5H18.2" stroke="#E5C07B" stroke-width="1.5" stroke-linecap="round"/>
+</svg></span>
+        <small>Device</small>
+      </button>
+    </div>
+  </div>
+
+  <!-- SANCTUARY & COMPANION ROSTER MODAL -->
+  <div id="sanc-roster-modal" class="pc-screen hidden">
+    <div class="pc-bg"></div>
+    <div class="pc-shell">
+      <div class="pc-topbar">
+        <button id="btn-close-roster" class="pill-btn">‹ Sanctuary</button>
+        <div class="pc-title-group">
+          <div class="pc-title">STRANGE TRAINER DEVICE</div>
+          <div class="pc-sub">Auto-Sorted #001 → #151 · Set Sanctuary & Companion</div>
+        </div>
+        <div id="roster-count-badge" class="pc-dex-badge">1 Owned</div>
+      </div>
+
+      <div class="pc-spotlight">
+        <div class="pc-spot-art-wrap">
+          <div class="pc-spot-ring"></div>
+          <img id="roster-spot-img" alt="Selected Pokémon" />
+          <span id="roster-spot-dex" class="pc-spot-dex">#025</span>
+        </div>
+        <div class="pc-spot-info">
+          <div class="pc-spot-head">
+            <strong id="roster-spot-name">Pikachu</strong>
+            <span id="roster-spot-lv" class="pc-spot-lv">Lv. 5</span>
+          </div>
+          <div id="roster-spot-types" class="pc-spot-types"></div>
+          <div id="roster-spot-meta" class="pc-spot-meta">Nature: Hardy · Bond Lv. 1</div>
+          <div id="roster-candy-row" class="roster-candy-row"><span id="roster-candy-txt">🍬 0 Candy</span><button id="btn-roster-evolve" class="pill-btn roster-evolve-btn hidden">✨ Evolve</button></div>
+          <div class="roster-role-actions">
+            <button id="btn-set-sanctuary" class="pill-btn roster-btn-sanc">🏠 In Sanctuary</button>
+            <button id="btn-set-companion" class="pill-btn roster-btn-comp">⭐ Companion</button>
+            <button id="btn-set-both" class="btn-primary roster-btn-both">✨ Set Both</button>
+          </div>
+        </div>
+      </div>
+
+            <div class="pc-wp-bar" data-wp-target="sanc-roster-modal">
+        <span class="pc-wp-lbl">Wallpaper:</span>
+        <button class="pc-wp-btn active" data-wp="silph">✨ Silph Dome</button>
+        <button class="pc-wp-btn" data-wp="viridian">🌿 Viridian</button>
+        <button class="pc-wp-btn" data-wp="cerulean">🌊 Cerulean</button>
+        <button class="pc-wp-btn" data-wp="mtmoon">🌙 Mt. Moon</button>
+        <button class="pc-wp-btn" data-wp="indigo">✨ Indigo</button>
+      </div>
+      <div id="roster-grid" class="pc-grid"></div>
+    </div>
+  </div>
+
+  <!-- HIGH-TECH KANTO POKÉDEX MODAL (V18 OVERHAUL) -->
+  <div id="pokedex-modal" class="pc-screen hidden">
+    <div class="dex-pro-bg"></div>
+    <!-- ORIGINAL KANTO POKÉDEX CLAMSHELL COVER (SWINGS OPEN ON LAUNCH) -->
+    <div id="dex-clamshell-cover" class="dex-clamshell-cover" aria-hidden="true">
+      <div class="dex-cover-hinge"></div>
+      <div class="dex-cover-body">
+        <div class="dex-cover-lens-deco"></div>
+        <div class="dex-cover-emblem">
+          <div class="dex-cover-triangle"></div>
+          <div class="dex-cover-title">POKÉDEX</div>
+          <div class="dex-cover-sub">KANTO MODEL · DEXTER OS</div>
+        </div>
+        <div class="dex-cover-bar"></div>
+      </div>
+    </div>
+    <div class="dex-pro-shell dex-kanto-hardware">
+      <!-- Authentic Pokédex Top Bezel -->
+      <div class="dex-bezel-top">
+        <div class="dex-lens-group">
+          <div id="dex-blue-lens" class="dex-blue-lens"></div>
+          <div class="dex-leds">
+            <span class="dex-led led-red"></span>
+            <span class="dex-led led-yellow"></span>
+            <span class="dex-led led-green"></span>
+          </div>
+        </div>
+        <div class="dex-bezel-title">
+          <div class="dex-main-h">KANTO POKÉDEX</div>
+          <div class="dex-prog-wrap">
+            <div class="dex-prog-track"><div id="dex-prog-fill" class="dex-prog-fill" style="width:2%;"></div></div>
+            <span id="dex-progress-badge" class="dex-prog-txt">1 / 151</span>
+          </div>
+        </div>
+        <button id="btn-close-pokedex" class="pill-btn dex-close-btn">✕</button>
+      </div>
+
+      <!-- Search + Status Filter -->
+      <div class="dex-controls">
+        <div class="dex-search-row">
+          <input id="dex-search-input" class="dex-search-input" type="text" placeholder="🔍 Search Pokémon or #025..." autocomplete="off" />
+          <select id="dex-type-select" class="dex-type-select" aria-label="Filter by Type">
+            <option value="all">All Types</option>
+          </select>
+        </div>
+        <div id="dex-filter-row" class="pc-filter-row">
+          <button class="pc-filter-btn active" data-dexfilter="all">All Kanto</button>
+          <button class="pc-filter-btn" data-dexfilter="caught"><span class="dex-flt-ball"></span> Caught</button>
+          <button class="pc-filter-btn" data-dexfilter="missing">❓ Missing</button>
+          <button class="pc-filter-btn" data-dexfilter="shiny">✨ Shiny</button>
+        </div>
+      </div>
+
+      <!-- Rich Holographic Inspector Card -->
+      <div class="dex-inspector">
+        <div class="dex-insp-top">
+          <div id="dex-holo-stage" class="dex-holo-stage">
+            <div class="dex-scanlines"></div>
+            <span id="dex-spot-num" class="dex-spot-num">#001</span>
+            <img id="dex-spot-img" class="dex-spot-img" alt="Pokédex Entry" />
+            <div class="dex-stage-toggles">
+              <button id="btn-dex-cry" class="dex-mini-btn" title="Play Cry">🔊</button>
+              <button id="btn-dex-shiny-toggle" class="dex-mini-btn" title="Toggle Shiny">✨</button>
+              <button id="btn-dex-art-toggle" class="dex-mini-btn" title="Switch Animated / Artwork">🎞️</button>
+            </div>
+          </div>
+
+          <div class="dex-insp-meta">
+            <div class="dex-insp-name-row">
+              <strong id="dex-spot-name">Bulbasaur</strong>
+              <span id="dex-spot-status" class="dex-status-pill">CAUGHT</span>
+            </div>
+            <div id="dex-spot-category" class="dex-category">Seed Pokémon · 0.7m · 6.9kg</div>
+            <div id="dex-spot-types" class="pc-spot-types"></div>
+            <p id="dex-spot-lore" class="dex-lore">A strange seed was planted on its back at birth. The plant sprouts and grows with this Pokémon.</p>
+          </div>
+        </div>
+
+        <!-- Inspector Sub-Tabs: Stats | Matchups | Evolutions & Habitat -->
+        <div class="dex-subtabs">
+          <button class="dex-subtab active" data-dextab="stats">📊 Base Stats</button>
+          <button class="dex-subtab" data-dextab="matchups">⚔️ Matchups</button>
+          <button class="dex-subtab" data-dextab="evo">🧬 Evo & Habitat</button>
+        </div>
+
+        <div id="dex-pane-stats" class="dex-pane active">
+          <div id="dex-stat-bars" class="dex-stat-bars"></div>
+        </div>
+        <div id="dex-pane-matchups" class="dex-pane">
+          <div id="dex-matchups-body" class="dex-matchups-body"></div>
+        </div>
+        <div id="dex-pane-evo" class="dex-pane">
+          <div id="dex-evo-chain" class="dex-evo-chain"></div>
+          <div id="dex-habitat-chips" class="dex-habitat-chips"></div>
+        </div>
+      </div>
+
+      <!-- CLASSIC KANTO HARDWARE CONTROL BAR (D-PAD + DEXTER VOICE) -->
+      <div class="dex-hw-bar">
+        <div class="dex-dpad" role="group" aria-label="Pokédex Entry Navigation">
+          <button id="btn-dex-prev" class="dex-dpad-btn" title="Previous Entry">◀</button>
+          <span class="dex-dpad-center"></span>
+          <button id="btn-dex-next" class="dex-dpad-btn" title="Next Entry">▶</button>
+        </div>
+        <div class="dex-voice-panel">
+          <div class="dex-voice-status-row">
+            <div id="dex-voice-wave" class="dex-voice-wave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span>
+            </div>
+            <span id="dex-voice-label" class="dex-voice-label">DEXTER READY</span>
+          </div>
+          <div class="dex-voice-btns">
+            <button id="btn-dex-speak" class="dex-hw-btn dex-hw-speak" title="Have Dex read this entry">🗣️ SPEAK</button>
+            <button id="btn-dex-autoread" class="dex-hw-btn dex-hw-auto active" title="Toggle Auto-Read when clicking Pokémon">🎙️ AUTO: ON</button>
+            <select id="dex-voice-select" class="dex-voice-select" title="Choose Dex Voice"></select>
+          </div>
+        </div>
+        <div class="dex-speaker-grille" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Scrollable Pokédex Grid -->
+      <div id="dex-grid" class="pc-grid dex-grid"></div>
+    </div>
+  </div>
+</section>
+
+<section id="explore-screen" class="screen">
+  <div id="v24-weather-fx" class="v24-weather-fx weather-clear"></div>
+  <canvas id="explore-canvas"></canvas>
+  <!-- GPU-ACCELERATED ANIMATED POKÉMON SPRITE LAYER -->
+  <div id="explore-sprite-layer" class="explore-sprite-layer" aria-hidden="true"></div>
+
+  <!-- TOP HUD -->
+  <div class="explore-top-hud">
+    <div class="explore-hud-left">
+      <button id="btn-explore-back" class="pill-btn">🏠 Sanctuary</button>
+      <button id="btn-open-kanto-map" class="route-pill route-pill-btn" title="Open Kanto Route Map">
+        <span class="route-dot"></span>
+        <span id="explore-route-label">ROUTE 1</span>
+        <span class="route-map-ico">🗺️</span>
+      </button>
+    </div>
+    <div class="explore-hud-right">
+      <div class="hud-stat-pill" id="explore-coins-pill" title="Gold Coins">🪙 <span id="explore-coins-count">0</span></div>
+      <button id="explore-balls-pill" class="hud-stat-pill hud-ball-pill" title="Tap to switch equipped Poké Ball">
+        <span id="explore-ball-icon" class="hud-ball-svg"></span>
+        <span id="explore-balls-count">10</span>
+      </button>
+      <button id="btn-explore-music" class="hud-stat-pill hud-music-pill" title="Toggle Explore Music (explore.mp3)">🔇</button>
+      <button id="btn-explore-box" class="hud-stat-pill hud-box-pill" title="Open PC Pokémon Storage (Auto-Sorted by Pokédex #)">💻 <span id="explore-box-count">0</span></button>
+      <button id="btn-explore-weather" class="hud-stat-pill hud-btn-pill v24-weather-pill" title="Kanto Weather & Time (Tap to Cycle)">☀️ Clear</button>
+        <button id="btn-explore-center" class="hud-stat-pill hud-btn-pill" title="Kanto Pokémon Center">🏥</button>
+      <button id="btn-explore-hatchery" class="hud-stat-pill hud-btn-pill" title="Kanto Egg Hatchery">🥚<span id="exp-egg-dot" class="v20-notif-dot hidden"></span></button>
+      <button id="btn-explore-gyms" class="hud-stat-pill hud-btn-pill" title="Kanto Gyms">🏛️</button>
+      <button id="btn-explore-shop" class="hud-stat-pill hud-btn-pill" title="Poké Mart Shop">🏪</button>
+      <button id="btn-explore-quests" class="hud-stat-pill hud-btn-pill" title="Kanto Quests">📜<span id="exp-quest-dot" class="v20-notif-dot hidden"></span></button>
+      <button id="btn-explore-bag" class="hud-stat-pill hud-btn-pill" title="Open Trainer Bag">🎒 Bag</button>
+      <button id="btn-explore-team" class="hud-stat-pill hud-btn-pill" title="Your Team">👥 Team</button>
+    </div>
+  </div>
+
+  <!-- ACTIVE POKÉMON STATUS CHIP (TAP FOR IV/EV/NATURE STATS) -->
+  <button class="explore-partner-chip" id="explore-partner-chip" title="Tap to inspect Stats, IVs, EVs & Nature">
+    <img id="explore-partner-thumb" alt="Active Pokémon" />
+    <div class="epc-info">
+      <div class="epc-row">
+        <strong id="explore-partner-name">Pikachu</strong>
+        <span id="explore-partner-lv">Lv. 5</span>
+      </div>
+      <div class="epc-hp-track">
+        <div id="explore-partner-hp" class="epc-hp-fill" style="width:100%;"></div>
+      </div>
+      <div class="epc-sub-row">
+        <span id="explore-partner-nature">Hardy</span>
+        <span class="epc-stats-link">STATS ›</span>
+      </div>
+    </div>
+  </button>
+
+  <!-- CONTEXTUAL PROMPT / SIGNPOST BANNER -->
+  <div id="explore-hint-banner" class="explore-hint-banner hidden"></div>
+
+  <!-- FLOATING VIRTUAL JOYSTICK ZONE (BOTTOM-LEFT) -->
+  <div id="explore-joy-zone" class="explore-joy-zone" aria-label="Movement Joystick">
+    <div id="explore-joy-base" class="explore-joy-base">
+      <div id="explore-joy-knob" class="explore-joy-knob"></div>
+    </div>
+  </div>
+
+  <!-- ACTION BUTTONS (BOTTOM-RIGHT) -->
+  <div class="explore-action-pad">
+    <button id="btn-explore-sprint" class="explore-round-btn" title="Toggle Dash">
+      <span>⚡</span>
+      <small>DASH</small>
+    </button>
+    <button id="btn-explore-cry" class="explore-round-btn" title="Pokémon Cry">
+      <span>🔊</span>
+      <small>CRY</small>
+    </button>
+    <button id="btn-explore-interact" class="explore-action-main" title="Interact or Battle">
+      <span id="explore-interact-icon">🌿</span>
+      <small id="explore-interact-label">SCAN</small>
+    </button>
+  </div>
+
+  <!-- STATS / IV / EV / NATURE MODAL -->
+  <div id="explore-stats-modal" class="explore-modal-backdrop hidden">
+    <div class="explore-modal-card">
+      <div class="em-head">
+        <div>
+          <h3 id="esm-title">Pikachu · Lv. 5</h3>
+          <div id="esm-subtitle" class="em-sub">Nature: Jolly (+Spe / -SpA)</div>
+        </div>
+        <button id="btn-close-stats" class="em-close">✕</button>
+      </div>
+      <div id="esm-grid" class="esm-grid"></div>
+      <div class="esm-footer">
+        <span id="esm-ev-total">Total EVs: 0 / 510</span>
+        <span id="esm-exp-text">EXP: 0 / 125</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- DEDICATED FULL-SCREEN TRAINER BAG (V10 SHOWCASE EDITION) -->
+  <div id="explore-bag-modal" class="bag-screen hidden" data-pocket="balls">
+    <div class="bag-screen-bg"></div>
+    <canvas id="bag-fx-canvas"></canvas>
+    <div class="bag-screen-shell">
+      <!-- Top Bar -->
+      <div class="bag-topbar">
+        <button id="btn-close-bag" class="pill-btn">‹ Back</button>
+        <div class="bag-title-group">
+          <div class="bag-title">TRAINER BAG</div>
+          <div id="ebm-summary" class="bag-sub">⭐ 0 Caught · Route 1</div>
+        </div>
+        <div class="bag-coin-pill">🪙 <span id="bag-coins-val">100</span></div>
+      </div>
+
+      <!-- Compact Partner & Equipped Ball Strip -->
+      <div class="bag-partner-strip">
+        <div class="bag-ps-avatar-wrap">
+          <img id="bag-partner-thumb" alt="Partner" />
+          <div id="bag-heal-float" class="bag-heal-float"></div>
+        </div>
+        <div class="bag-ps-info">
+          <div class="bag-ps-row">
+            <strong id="bag-partner-name">Pikachu</strong>
+            <span id="bag-partner-lv">Lv. 5</span>
+          </div>
+          <div class="bag-ps-hp-row">
+            <div class="bag-ps-hp-track"><div id="bag-partner-hp-fill" class="bag-ps-hp-fill"></div></div>
+            <span id="bag-partner-hp-text">20 / 20</span>
+          </div>
+        </div>
+        <div class="bag-equipped-chip" id="bag-equipped-chip" title="Currently Equipped Ball">
+          <span id="bag-equipped-icon" class="bag-eq-svg"></span>
+          <span id="bag-equipped-label">Poké Ball</span>
+        </div>
+      </div>
+
+      <!-- Visual Item Spotlight Pedestal (Hero Showcase) -->
+      <div class="bag-spotlight-card" id="bag-detail-card">
+        <div class="bag-spot-pedestal" id="bag-spot-pedestal">
+          <div class="bag-spot-ring"></div>
+          <div class="bag-spot-glow" id="bag-spot-glow"></div>
+          <div class="bag-detail-icon" id="bag-detail-icon"></div>
+          <div class="bag-spot-qty-badge" id="bag-detail-qty">×10</div>
+        </div>
+        <div class="bag-spot-info">
+          <div class="bag-detail-head">
+            <strong id="bag-detail-name">Poké Ball</strong>
+            <span id="bag-detail-rarity" class="bag-rarity-tag">COMMON</span>
+          </div>
+          <p id="bag-detail-desc">A standard capsule for catching wild Pokémon (1.0× catch rate).</p>
+          <div class="bag-spot-stat-bar" id="bag-spot-stat-bar">
+            <span id="bag-spot-stat-label">CATCH POWER</span>
+            <div class="bag-spot-meter"><div id="bag-spot-meter-fill" class="bag-spot-meter-fill"></div></div>
+          </div>
+          <button id="bag-detail-action-btn" class="btn-primary bag-action-btn">EQUIPPED</button>
+        </div>
+      </div>
+
+      <!-- 4 Illustrated Pocket Tabs -->
+      <div class="bag-tabs" id="bag-tabs">
+        <button class="bag-tab active" data-pocket="balls">
+          <span class="bag-tab-ico" id="bag-tab-ball-ico"></span>
+          <span>Balls</span>
+        </button>
+        <button class="bag-tab" data-pocket="medicine">
+          <span class="bag-tab-ico" id="bag-tab-med-ico"></span>
+          <span>Medicine</span>
+        </button>
+        <button class="bag-tab" data-pocket="stones">
+          <span class="bag-tab-ico" id="bag-tab-stone-ico"></span>
+          <span>Candy &amp; Stones</span>
+        </button>
+        <button class="bag-tab" data-pocket="key">
+          <span class="bag-tab-ico" id="bag-tab-key-ico"></span>
+          <span>Key Items</span>
+        </button>
+      </div>
+
+      <!-- 2-Column Tactile RPG Item Grid -->
+      <div id="ebm-list" class="bag-item-grid"></div>
+    </div>
+  </div>
+
+  <!-- INTERACTIVE KANTO REGION MAP (V13 PAINTED ARTWORK + PAN/ZOOM + LIVE ATMOSPHERE) -->
+  <div id="kanto-map-modal" class="kmap-screen hidden">
+    <div class="kmap-bg"></div>
+    <div class="kmap-shell">
+      <div class="kmap-topbar">
+        <button id="btn-close-kmap" class="pill-btn">‹ Explore</button>
+        <div class="kmap-title-group">
+          <div class="kmap-title">KANTO REGION MAP</div>
+          <div id="kmap-sub" class="kmap-sub">Drag to pan · Pinch or use +/− to zoom</div>
+        </div>
+        <button id="btn-kmap-view-toggle" class="pill-btn kmap-toggle-btn">☰ List</button>
+      </div>
+
+      <!-- Interactive Painted Kanto Map Viewport -->
+      <div id="kmap-visual-wrap" class="kmap-visual-wrap">
+        <div id="kmap-canvas-frame" class="kmap-canvas-frame">
+          <div id="kmap-panzoom-stage" class="kmap-panzoom-stage">
+            <img id="kanto-map-art" class="kanto-map-art" src="./media/kanto-map.jpg" alt="Kanto Region Map" draggable="false" />
+
+            <!-- Live Map Atmosphere (Drifting Clouds, Ocean Glints, Cinnabar Volcano Smoke) -->
+            <div class="kmap-atmo-layer" aria-hidden="true">
+              <div class="kmap-cloud cloud-1"></div>
+              <div class="kmap-cloud cloud-2"></div>
+              <div class="kmap-cloud cloud-3"></div>
+              <div class="kmap-volcano-smoke"></div>
+              <div class="kmap-ocean-glint glint-1"></div>
+              <div class="kmap-ocean-glint glint-2"></div>
+              <div class="kmap-ocean-glint glint-3"></div>
+            </div>
+
+            <!-- Transparent 1200x896 SVG Overlay for City Tags & Interactive Route Pins -->
+            <svg id="kanto-svg" class="kanto-svg" viewBox="0 0 1200 896" xmlns="http://www.w3.org/2000/svg">
+              <!-- Subtle Glowing Sea Lanes connecting Fuchsia -> Seafoam -> Cinnabar -> Pallet -->
+              <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M 688 645 L 688 735 Q 625 785 535 780 L 304 780 L 304 615" stroke="rgba(186,230,253,0.62)" stroke-width="4.5" stroke-dasharray="10 10"/>
+              </g>
+
+              <!-- Crisp Town & Landmark Labels (Exact 1200x896 Painted Coordinates) -->
+              <g class="kmap-town-labels" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-weight="900" font-size="14" text-anchor="middle" pointer-events="none">
+                <text x="162" y="152" fill="#fef08a" stroke="#081224" stroke-width="4.5" paint-order="stroke">Indigo Plateau</text>
+                <text x="425" y="146" fill="#f8fafc" stroke="#081224" stroke-width="4.5" paint-order="stroke">Pewter City</text>
+                <text x="768" y="146" fill="#bae6fd" stroke="#081224" stroke-width="4.5" paint-order="stroke">Cerulean City</text>
+                <text x="308" y="362" fill="#bbf7d0" stroke="#081224" stroke-width="4.5" paint-order="stroke">Viridian City</text>
+                <text x="552" y="328" fill="#bbf7d0" stroke="#081224" stroke-width="4.5" paint-order="stroke">Celadon City</text>
+                <text x="765" y="324" fill="#fef08a" stroke="#081224" stroke-width="4.5" paint-order="stroke">Saffron City</text>
+                <text x="1015" y="326" fill="#e9d5ff" stroke="#081224" stroke-width="4.5" paint-order="stroke">Lavender Town</text>
+                <text x="765" y="486" fill="#fed7aa" stroke="#081224" stroke-width="4.5" paint-order="stroke">Vermilion City</text>
+                <text x="688" y="592" fill="#fbcfe8" stroke="#081224" stroke-width="4.5" paint-order="stroke">Fuchsia City</text>
+                <text x="304" y="562" fill="#ffffff" stroke="#081224" stroke-width="4.5" paint-order="stroke">Pallet Town</text>
+                <text x="304" y="848" fill="#fecaca" stroke="#081224" stroke-width="4.5" paint-order="stroke">Cinnabar Island</text>
+                <text x="535" y="838" fill="#e0f2fe" stroke="#081224" stroke-width="4.5" paint-order="stroke">Seafoam Islands</text>
+              </g>
+
+              <!-- Dynamic Interactive Route Nodes Layer (populated by JS) -->
+              <g id="kmap-nodes-layer"></g>
+            </svg>
+          </div>
+
+          <!-- Floating Zoom Controls -->
+          <div class="kmap-zoom-controls">
+            <button id="btn-kmap-zoom-in" class="kmap-zbtn" title="Zoom In">＋</button>
+            <button id="btn-kmap-zoom-out" class="kmap-zbtn" title="Zoom Out">－</button>
+            <button id="btn-kmap-zoom-reset" class="kmap-zbtn" title="Center on Current Route">⌖</button>
+          </div>
+        </div>
+
+        <!-- Floating Selected Route Preview Drawer -->
+        <div id="kmap-preview-drawer" class="kmap-drawer">
+          <div class="kmd-top">
+            <div>
+              <div class="kmd-title-row">
+                <strong id="kmd-name">Route 1</strong>
+                <span id="kmd-lv" class="kmap-lv-pill">Lv. 2–5</span>
+              </div>
+              <div id="kmd-meta" class="kmd-meta">Pallet → Viridian · Sunlit Meadow</div>
+            </div>
+            <button id="kmd-travel-btn" class="btn-primary kmd-travel-btn">TRAVEL HERE</button>
+          </div>
+          <div class="kmd-bottom">
+            <div id="kmd-wild-icons" class="kmap-wild-icons"></div>
+            <div id="kmd-rare-chip" class="kmap-rare-chip"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Optional Classic List View (toggled via top-right button) -->
+      <div id="kmap-list" class="kmap-grid hidden"></div>
+    </div>
+  </div>
+
+  <!-- SMOOTH ROUTE TRANSITION CURTAIN -->
+  <div id="route-transition-curtain" class="route-curtain hidden">
+    <div id="route-curtain-title" class="rc-title">ROUTE 2</div>
+    <div id="route-curtain-sub" class="rc-sub">Viridian → Pewter · Forest Edge</div>
+  </div>
+
+  <!-- RADIAL BATTLE TRANSITION FLASH -->
+  <div id="explore-battle-flash" class="explore-battle-flash"></div>
+
+  <!-- FULL-BLEED CINEMATIC WILD BATTLE OVERLAY (V15 TACTICAL EDITION) -->
+  <div id="wild-battle-overlay" class="wild-battle-overlay hidden">
+    <div id="wb-bg-layer" class="wb-bg-layer"></div>
+    <div class="wb-vignette"></div>
+    <canvas id="wb-fx-canvas"></canvas>
+
+    <!-- CINEMATIC ANIME ENCOUNTER INTRO LAYER -->
+    <div id="wb-cinematic-intro" class="wb-cinematic-intro hidden">
+      <div class="wb-cine-bar top"></div>
+      <div class="wb-cine-bar bottom"></div>
+      <div class="wb-cine-speedlines"></div>
+      <div class="wb-cine-slash"></div>
+      <div class="wb-cine-banner">
+        <div id="wb-cine-tag" class="wb-cine-tag">WILD ENCOUNTER</div>
+        <div id="wb-cine-title" class="wb-cine-title">PIDGEY APPEARED!</div>
+        <div id="wb-cine-sub" class="wb-cine-sub">Lv. 3 · Route 1</div>
+      </div>
+    </div>
+
+    <!-- BATTLE TOP BAR -->
+    <div class="wb-top-bar">
+      <div id="wb-route-tag" class="wb-route-tag">🌿 ROUTE 1 · WILD ENCOUNTER</div>
+      <div class="wb-top-right-group">
+        <div class="wb-catch-odds-tag" id="wb-catch-odds" title="Estimated catch chance with equipped ball">🎯 45%</div>
+        <div class="wb-balls-tag" id="wb-top-status"><span id="wb-top-ball-svg" class="wb-inline-ball"></span> <span id="wb-balls-left">10</span></div>
+      </div>
+    </div>
+
+    <!-- LARGE OPEN ARENA -->
+    <div id="wb-arena" class="wb-arena">
+      <!-- FLOATING DAMAGE & EFFECTIVENESS POPUPS -->
+      <div id="wb-float-layer" class="wb-float-layer" aria-hidden="true"></div>
+
+      <!-- ENEMY SIDE (UPPER RIGHT) -->
+      <div class="wb-combatant wb-enemy">
+        <div id="wb-enemy-hud" class="wb-hud-card">
+          <div class="wb-hud-head">
+            <span id="wb-enemy-name" class="wb-name">Pidgey</span>
+            <span id="wb-enemy-lv" class="wb-lv">Lv. 3</span>
+          </div>
+          <div class="wb-type-status-row">
+            <div id="wb-enemy-types" class="wb-mini-types"></div>
+            <div id="wb-enemy-status-badges" class="wb-status-badges"></div>
+          </div>
+          <div id="wb-enemy-nature" class="wb-nature-tag">Jolly · Wild</div>
+          <div class="wb-hp-track">
+            <div id="wb-enemy-hp-fill" class="wb-hp-fill" style="width:100%;"></div>
+          </div>
+          <div id="wb-enemy-hp-text" class="wb-hp-num">22 / 22 HP</div>
+        </div>
+        <div class="wb-sprite-stage wb-enemy-stage">
+          <div class="wb-arena-pad enemy-pad"></div>
+          <div class="wb-ground-shadow"></div>
+          <img id="wb-enemy-img" class="wb-sprite" alt="Wild Pokémon" />
+          <div id="wb-pokeball-actor" class="wb-pokeball-actor hidden"></div>
+        </div>
+      </div>
+
+      <!-- PLAYER POKÉMON SIDE (LOWER LEFT) -->
+      <div class="wb-combatant wb-player">
+        <div class="wb-sprite-stage wb-player-stage">
+          <div class="wb-arena-pad player-pad"></div>
+          <div class="wb-ground-shadow"></div>
+          <div id="wb-player-launch-flash" class="wb-launch-flash"></div>
+          <img id="wb-player-img" class="wb-sprite" alt="Player Pokémon" />
+        </div>
+        <div id="wb-player-hud" class="wb-hud-card">
+          <div class="wb-hud-head">
+            <span id="wb-player-name" class="wb-name">Pikachu</span>
+            <span id="wb-player-lv" class="wb-lv">Lv. 5</span>
+          </div>
+          <div class="wb-type-status-row">
+            <div id="wb-player-types" class="wb-mini-types"></div>
+            <div id="wb-player-status-badges" class="wb-status-badges"></div>
+          </div>
+          <div id="wb-player-nature" class="wb-nature-tag">Hardy</div>
+          <div class="wb-hp-track">
+            <div id="wb-player-hp-fill" class="wb-hp-fill" style="width:100%;"></div>
+          </div>
+          <div id="wb-player-hp-text" class="wb-hp-num">35 / 35 HP</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- BATTLE LOG, ITEM/SWITCH BAR & 4-MOVE TACTICAL DECK -->
+    <div class="wb-bottom-deck">
+      <div id="wb-log" class="wb-log">A wild Pidgey appeared in the tall grass!</div>
+      <!-- QUICK BALL / BERRY / POTION / SWITCH STRIP -->
+      <div class="wb-item-strip">
+        <button id="wb-cycle-ball" class="wb-mini-item" title="Switch Poké Ball type">🔴 Poké (10)</button>
+        <button id="wb-btn-ball" class="wb-mini-item wb-mini-catch" title="Throw Equipped Poké Ball">🔴 Catch</button>
+        <button id="wb-btn-razz" class="wb-mini-item" title="Feed Razz Berry (+35% catch rate)">🍓 Razz (0)</button>
+        <button id="wb-btn-heal" class="wb-mini-item" title="Use Potion or Oran Berry">🧪 Heal (0)</button>
+        <button id="wb-btn-switch" class="wb-mini-item wb-mini-switch" title="Switch Partner from PC Box">🔄 Switch</button>
+        <button id="wb-btn-run" class="wb-mini-item wb-mini-run" title="Run from Battle">🏃 Run</button>
+      </div>
+      <!-- 4-MOVE TACTICAL GRID -->
+      <div id="wb-moves-grid" class="wb-moves-grid">
+        <button id="wb-move-0" class="wb-move-btn" data-slot="0"></button>
+        <button id="wb-move-1" class="wb-move-btn" data-slot="1"></button>
+        <button id="wb-move-2" class="wb-move-btn" data-slot="2"></button>
+        <button id="wb-move-3" class="wb-move-btn" data-slot="3"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PC POKÉMON STORAGE SYSTEM (AUTO-SORTED BY POKÉDEX NUMBER) -->
+  <div id="pc-storage-modal" class="pc-screen hidden">
+    <div class="pc-bg"></div>
+    <div class="pc-shell">
+      <div class="pc-topbar">
+        <button id="btn-close-pc" class="pill-btn">‹ Back</button>
+        <div class="pc-title-group">
+          <div class="pc-title">STRANGE TRAINER DEVICE</div>
+          <div id="pc-sub" class="pc-sub">Auto-Sorted by Pokédex #001 → #151</div>
+        </div>
+        <div id="pc-dex-badge" class="pc-dex-badge">0 / 151</div>
+      </div>
+
+            <div class="pc-wp-bar" data-wp-target="pc-storage-modal">
+        <span class="pc-wp-lbl">Wallpaper:</span>
+        <button class="pc-wp-btn active" data-wp="silph">✨ Silph Dome</button>
+        <button class="pc-wp-btn" data-wp="viridian">🌿 Viridian</button>
+        <button class="pc-wp-btn" data-wp="cerulean">🌊 Cerulean</button>
+        <button class="pc-wp-btn" data-wp="mtmoon">🌙 Mt. Moon</button>
+        <button class="pc-wp-btn" data-wp="indigo">✨ Indigo</button>
+      </div>
+      <!-- Filter Pills -->
+      <div id="pc-filter-row" class="pc-filter-row">
+        <button class="pc-filter-btn active" data-filter="all">All</button>
+        <button class="pc-filter-btn" data-filter="shiny">✨ Shiny</button>
+        <button class="pc-filter-btn" data-filter="Fire">🔥 Fire</button>
+        <button class="pc-filter-btn" data-filter="Water">💧 Water</button>
+        <button class="pc-filter-btn" data-filter="Grass">🌿 Grass</button>
+        <button class="pc-filter-btn" data-filter="Electric">⚡ Electric</button>
+        <button class="pc-filter-btn" data-filter="Psychic">🧠 Psychic</button>
+      </div>
+
+      <!-- Spotlight Inspector Panel for Selected Pokémon -->
+      <div id="pc-spotlight" class="pc-spotlight">
+        <div class="pc-spot-art-wrap">
+          <div class="pc-spot-ring"></div>
+          <img id="pc-spot-img" alt="Selected Pokémon" />
+          <span id="pc-spot-dex" class="pc-spot-dex">#025</span>
+        </div>
+        <div class="pc-spot-info">
+          <div class="pc-spot-head">
+            <strong id="pc-spot-name">Pikachu</strong>
+            <span id="pc-spot-lv" class="pc-spot-lv">Lv. 5</span>
+          </div>
+          <div id="pc-spot-types" class="pc-spot-types"></div>
+          <div id="pc-spot-meta" class="pc-spot-meta">Nature: Hardy · IVs: 15/15/15/15/15/15</div>
+          <div class="pc-spot-hp-row">
+            <div class="pc-spot-hp-track"><div id="pc-spot-hp-fill" class="pc-spot-hp-fill"></div></div>
+            <span id="pc-spot-hp-text">20 / 20 HP</span>
+          </div>
+          <div class="pc-spot-actions">
+            <button id="btn-pc-set-active" class="btn-primary pc-act-main">⭐ SET ACTIVE</button>
+            <button id="btn-pc-stats" class="pill-btn pc-act-sub" title="Inspect Full Stats">📊 Stats</button>
+            <button id="btn-pc-heal" class="pill-btn pc-act-sub" title="Heal with Potion">🧪 Heal</button>
+            <button id="btn-pc-cry" class="pill-btn pc-act-sub" title="Play Cry">🔊</button>
+            <button id="btn-pc-release" class="pill-btn pc-act-danger" title="Release Pokémon">🗑</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Auto-Sorted Pokédex Grid -->
+      <div id="pc-grid" class="pc-grid"></div>
+    </div>
+  </div>
+</section>
+
+
+<!-- ========================================================================= -->
+<!-- V20 FULL-SCREEN KANTO GYMS ARENA MODAL -->
+<!-- ========================================================================= -->
+<div id="gym-modal" class="v20-modal hidden gx">
+  <div class="gx-bg" id="gx-bg"></div><div class="gx-shade"></div>
+  <div class="v20-shell gx-shell">
+    <div class="v20-topbar gym-topbar">
+      <button id="btn-close-gym" class="pill-btn">‹ Back</button>
+      <div class="v20-title-group">
+        <div class="v20-title">KANTO GYM CIRCUIT</div>
+        <div class="v20-sub">Tame the 8 Guardian packs to open the Indigo Plateau</div>
+      </div>
+      <div id="gym-badge-counter" class="v20-pill-badge">🏅 0 / 8</div>
+    </div>
+
+    <div class="gym-badge-case" id="gym-badge-case"></div>
+
+    <div id="gym-hero-card" class="gym-hero-card gx-hero">
+      <div class="gx-stage">
+        <div class="gx-aura"></div><div class="gx-plinth"></div>
+        <img id="gym-hero-boss" class="gx-boss" alt="" />
+        <div id="gym-hero-status" class="gym-status-tag">OPEN</div>
+        <div class="gym-leader-emblem" id="gym-hero-emblem">🪨</div>
+      </div>
+      <div class="gx-info">
+        <div class="gym-hero-city" id="gym-hero-city">PEWTER CITY GYM</div>
+        <h2 class="gym-hero-name" id="gym-hero-name">Apex Onix</h2>
+        <div class="gym-hero-meta" id="gym-hero-meta">Rock-type pack · Recommended Lv. 8+</div>
+        <p id="gym-hero-quote" class="gym-hero-quote"></p>
+        <div class="gym-hero-team-wrap">
+          <div class="gym-sec-lbl" id="gym-hero-pack">THE PACK</div>
+          <div id="gym-hero-team" class="gym-hero-team"></div>
+        </div>
+        <div class="gym-hero-footer">
+          <div id="gym-hero-rewards" class="gym-hero-rewards"></div>
+          <button id="btn-gym-challenge" class="btn-primary gym-challenge-btn">⚔️ ENTER THE ARENA</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gym-grid" class="gym-grid"></div>
+  </div>
+</div>
+
+<!-- IRIS TRANSITION OVERLAY -->
+<div id="iris-overlay"><div class="iris-ball"></div></div>
+<div id="toast"></div>
+
+<!-- ========================================================================= -->
+<!-- V22 LEARN NEW MOVE / FORGET MOVE MODAL -->
+<!-- ========================================================================= -->
+<div id="move-learn-modal" class="v20-modal hidden">
+  <div class="v20-bg v22-movelearn-bg"></div>
+  <div class="v20-shell movelearn-shell">
+    <div class="movelearn-header">
+      <img id="ml-mon-sprite" class="ml-mon-sprite" src="" alt="" />
+      <div>
+        <div id="ml-title" class="v20-title">LEARN NEW MOVE</div>
+        <div id="ml-sub" class="v20-sub">Your Pokémon already knows 4 moves. Pick one to forget!</div>
+      </div>
+    </div>
+
+    <div class="ml-section-label">NEW MOVE TO LEARN</div>
+    <div id="ml-new-move-card" class="ml-new-move-card"></div>
+
+    <div class="ml-section-label">SELECT A CURRENT MOVE TO FORGET &amp; REPLACE</div>
+    <div id="ml-current-moves" class="ml-current-moves"></div>
+
+    <button id="btn-ml-skip" class="ml-skip-btn">Keep Current 4 Moves (Don't Learn)</button>
+  </div>
+</div>
+
+
+<script src="./js/data/evolutions.js" defer></script>
+<script src="./js/core/music.js" defer></script>
+<script src="./js/core/core.js" defer></script>
+<script src="./js/scenes/press-start.js" defer></script>
+<script src="./js/screens/starter-hatchery.js" defer></script>
+<script src="./js/explore/explore.js" defer></script>
+<script src="./js/explore/explore-world.js" defer></script>
+<script src="./js/screens/sanctuary.js" defer></script>
+<script src="./js/screens/gyms.js" defer></script>
+<script src="./js/modules/ui-polish.js" defer></script>
+<script src="./js/modules/weather-gear.js" defer></script>
+<script src="./js/modules/stat-inspector.js" defer></script>
+<script src="./js/modules/gym-cinematic.js" defer></script>
+<script src="./js/ui-kit.js" defer></script>
+<script src="./js/facilities/hatchery.js" defer></script>
+<script src="./js/facilities/mart.js" defer></script>
+<script src="./js/facilities/center.js" defer></script>
+<script src="./js/facilities/quests.js" defer></script>
+<script src="./js/facilities/team.js" defer></script>
+<script src="./js/facilities/bag.js" defer></script>
+<script src="./js/facilities/storage.js" defer></script>
+<script src="./js/facilities/pokedex.js" defer></script>
+<script src="./js/battle/battle-ui.js" defer></script>
+<script src="./js/scenes/evolution.js" defer></script>
+<script src="./js/scenes/sanctuary-life.js" defer></script>
+<script src="./js/dev/selftest.js" defer></script>
+
+<!-- V24.1: STRANGE TRAINER DEVICE STAT INSPECTOR MODAL -->
+<div id="v241-stat-modal" class="v241-stat-modal hidden">
+  <div class="v241-stat-card">
+    <div class="v241-stat-head">
+      <strong style="font-size:14px;letter-spacing:1.2px;color:#7dd3fc;">📊 POKÉMON STAT INSPECTOR</strong>
+      <button id="btn-close-v241-stats" class="pill-btn" style="padding:4px 10px;">✕ Close</button>
+    </div>
+    <div id="v241-stat-body"></div>
+  </div>
+</div>
+
+
+<!-- ========================================================================= -->
+<!-- V24.6 FULL-SCREEN CINEMATIC GYM INTRO CUTSCENE (MP4 + ANIME KEYFRAMES) -->
+<!-- ========================================================================= -->
+<div id="gym-cutscene-overlay" class="gym-cutscene-overlay hidden" aria-hidden="true">
+  <video id="gym-cutscene-video" class="gym-cutscene-video hidden" playsinline webkit-playsinline muted></video>
+  <div id="gym-cutscene-stage" class="gym-cutscene-stage">
+    <div id="gym-cutscene-bg" class="gym-cutscene-bg"></div>
+    <div class="gym-cutscene-vignette"></div>
+    <div id="gym-cutscene-flash" class="gym-cutscene-flash"></div>
+    <div id="gym-cutscene-bars" class="gym-cutscene-bars">
+      <div class="gym-cine-bar top"></div>
+      <div class="gym-cine-bar bot"></div>
+    </div>
+    <div class="gym-cutscene-hud">
+      <div id="gym-cutscene-badge" class="gym-cutscene-badge">🏛️ PEWTER GYM TRIAL</div>
+      <button id="btn-gym-cutscene-skip" class="gym-cutscene-skip">Skip ⏭</button>
+    </div>
+    <div class="gym-cutscene-caption-wrap">
+      <div id="gym-cutscene-shot-tag" class="gym-cutscene-shot-tag">SCENE 1 / 3</div>
+      <div id="gym-cutscene-caption" class="gym-cutscene-caption">Wild Rock Guardians claim this ancient stone arena...</div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- V24.6 SIDE-SCROLLING TRAINERLESS GYM FLOOR WALKTHROUGH -->
+<!-- ========================================================================= -->
+<div id="gym-floor-overlay" class="gym-floor-overlay hidden" aria-hidden="true">
+  <div id="gym-floor-bg" class="gym-floor-bg"></div>
+  <div class="gym-floor-scrim"></div>
+
+  <!-- TOP GAUNTLET HUD -->
+  <div class="gym-floor-topbar">
+    <button id="btn-gym-floor-retreat" class="fg-top-btn">‹ Retreat</button>
+    <div class="gym-floor-title-box">
+      <div id="gym-floor-title" class="gym-floor-title">PEWTER STONE ARENA</div>
+      <div id="gym-floor-progress" class="gym-floor-progress">Guardian 1 / 3 · Walk forward to challenge</div>
+    </div>
+    <div id="gym-floor-hp-pill" class="gym-floor-hp-pill">❤️ <span id="gym-floor-hp-text">27/27</span></div>
+  </div>
+
+  <!-- CHECKPOINT DOTS BAR -->
+  <div id="gym-floor-nodes" class="gym-floor-nodes"></div>
+
+  <!-- LIVE SIDE-SCROLLING ARENA STAGE -->
+  <div id="gym-floor-viewport" class="gym-floor-viewport">
+    <div id="gym-floor-track" class="gym-floor-track">
+      <div class="gym-floor-path-glow"></div>
+      <div id="gym-floor-guardians" class="gym-floor-guardians"></div>
+      <div id="gym-floor-player" class="gym-floor-player">
+        <div class="gym-floor-shadow"></div>
+        <img id="gym-floor-player-img" class="gym-floor-player-img" alt="Companion" />
+        <div id="gym-floor-player-tag" class="gym-floor-player-tag">Pikachu</div>
+      </div>
+    </div>
+    <div id="gym-floor-alert" class="gym-floor-alert hidden">⚔️ GUARDIAN CHALLENGES YOU!</div>
+  </div>
+
+  <!-- WALK CONTROLS BAR -->
+  <div class="gym-floor-controls">
+    <button id="btn-gym-walk-left" class="gym-walk-btn">◀ Back</button>
+    <button id="btn-gym-walk-right" class="gym-walk-btn primary">Walk Forward ▶</button>
+    <button id="btn-gym-heal-quick" class="gym-walk-btn heal">🧪 Heal</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var $=function(id){return document.getElementById(id)};
+  var ex=$('btn-export-save'),im=$('btn-import-save'),inp=$('import-save-input'),rm=$('btn-reduce-motion');
+  if(ex)ex.addEventListener('click',function(e){e.stopPropagation();window.__exportSave&&window.__exportSave()});
+  if(im)im.addEventListener('click',function(e){e.stopPropagation();inp.click()});
+  if(inp)inp.addEventListener('change',function(){if(inp.files[0]&&window.__importSave)window.__importSave(inp.files[0]);inp.value=''});
+  function applyRM(on){document.body.classList.toggle('reduce-motion',on);if(rm){rm.textContent=on?'✨ Effects: Reduced':'✨ Effects: On';rm.setAttribute('aria-pressed',String(on))}}
+  var pref=false;try{pref=localStorage.getItem('pa_reduce_motion')==='1'||window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+  applyRM(pref);
+  if(rm)rm.addEventListener('click',function(e){e.stopPropagation();var on=!document.body.classList.contains('reduce-motion');applyRM(on);try{localStorage.setItem('pa_reduce_motion',on?'1':'0')}catch(e){}});
+  if('serviceWorker' in navigator && /^https?:$/.test(location.protocol)){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('./sw.js').then(function(){return navigator.serviceWorker.ready}).then(function(reg){
+      try{if(localStorage.getItem('pa_precache_v1'))return;var c=navigator.connection;if(c&&(c.saveData||/2g/.test(c.effectiveType||'')))return;
+      var B='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/showdown/',u=[];for(var i=1;i<=151;i++){u.push(B+i+'.gif',B+'back/'+i+'.gif')}
+      setTimeout(function(){if(reg.active){reg.active.postMessage({type:'precache',urls:u});localStorage.setItem('pa_precache_v1','1')}},8000)}catch(e){}
+    }).catch(function(){})});
+  }
+})();
+</script>
+</body>
+</html>
