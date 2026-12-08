@@ -30,6 +30,16 @@
     }
 
     // --- 2. KANTO 8-GYM CIRCUIT DATA & UI ---
+    // v26: the 8 Kanto badges use the player's own badge art (badges/badge-<gym>.png); others keep their emoji
+    const BADGE_ART_IDS = ['pewter', 'cerulean', 'vermilion', 'celadon', 'fuchsia', 'saffron', 'cinnabar', 'viridian'];
+    function badgeArt(g, cls = '') {
+      const id = g && (BADGE_ART_IDS.includes(g.id) ? g.id : BADGE_ART_IDS.includes(g.rematchOf) ? g.rematchOf : null);
+      const emo = (g && g.badgeIcon) || '🏅';
+      if (!id) return `<span class="badge-emoji ${cls}">${emo}</span>`;
+      return `<img class="badge-art ${cls}" src="./badges/badge-${id}.png" alt="${(g.badgeName || '').replace(/"/g, '')}" draggable="false" onerror="this.outerHTML='<span class=&quot;badge-emoji ${cls}&quot;>${emo}</span>'">`;
+    }
+    window.__badgeArt = badgeArt;
+
     const KANTO_GYMS = [
       {
         id: 'pewter', city: 'Pewter City Gym', leader: 'Apex Onix', pack: 'Rock Guardians', type: 'Rock',
@@ -205,7 +215,7 @@
       if (gymBadgeCase) {
         gymBadgeCase.innerHTML = KANTO_GYMS.map(g => {
           const on = earned.includes(g.id);
-          return `<button class="gym-badge-slot${on ? ' earned' : ''}${g.id === selectedGymId ? ' sel' : ''}" data-badge-gym="${g.id}" style="--gym-accent:${g.accent}" title="${g.badgeName}${on ? '' : ' (not earned yet)'}"><span>${g.badgeIcon}</span></button>`;
+          return `<button class="gym-badge-slot${on ? ' earned' : ''}${g.id === selectedGymId ? ' sel' : ''}" data-badge-gym="${g.id}" style="--gym-accent:${g.accent}" title="${g.badgeName}${on ? '' : ' (not earned yet)'}"><span>${badgeArt(g)}</span></button>`;
         }).join('');
         gymBadgeCase.querySelectorAll('[data-badge-gym]').forEach(b => b.addEventListener('click', () => { selectedGymId = b.dataset.badgeGym; playTone(540, 0.04, 'triangle', 0.05, 0); renderGymModal(); }));
       }
@@ -219,7 +229,7 @@
         gymHeroCard.style.setProperty('--gym-glow', activeGym.glow);
         gymHeroCard.style.setProperty('--gym-bg-1', activeGym.bg1);
       }
-      if (gymHeroEmblem) gymHeroEmblem.textContent = activeGym.badgeIcon;
+      if (gymHeroEmblem) gymHeroEmblem.innerHTML = badgeArt(activeGym);
       if (gymHeroCity) gymHeroCity.textContent = activeGym.city.toUpperCase();
       if (gymHeroName) gymHeroName.textContent = activeGym.leader;
       if (gymHeroMeta) gymHeroMeta.textContent = lockReason ? `🔒 ${lockReason}` : `${activeGym.type === 'Mixed' ? 'Mixed pack' : activeGym.type + '-type pack'} · Recommended Lv. ${activeGym.recLv}+${isCleared && activeGym.league ? ' · Rematch +4 Lv' : ''}`;
@@ -245,7 +255,7 @@
       }
       if (gymHeroRewards) {
         const bName = activeGym.rewardBall === 'masterball' ? 'Master Ball' : (activeGym.rewardBall === 'ultraball' ? 'Ultra Ball' : 'Great Ball');
-        gymHeroRewards.innerHTML = `REWARD: ${activeGym.badgeIcon} ${activeGym.badgeName}<br/>🪙 +${activeGym.rewardCoins} · +${activeGym.rewardBallQty} ${bName}`;
+        gymHeroRewards.innerHTML = `REWARD: ${badgeArt(activeGym, 'badge-inline')} ${activeGym.badgeName}<br/>🪙 +${activeGym.rewardCoins} · +${activeGym.rewardBallQty} ${bName}`;
       }
       if (btnGymChallenge) {
         btnGymChallenge.textContent = lockReason ? '🔒 LOCKED' : (isCleared ? '⚔️ REMATCH' : (activeGym.league ? '⚔️ BATTLE' : '⚔️ ENTER THE ARENA'));
@@ -278,7 +288,7 @@
           if (lk) card.classList.add('locked');
           card.innerHTML = `
             <img class="gym-card-boss" src="${window.__PA.homeArt(cardTeam[cardTeam.length - 1].id, false)}" alt="" loading="lazy" />
-            <div class="gym-card-ico">${g.badgeIcon}</div>
+            <div class="gym-card-ico">${badgeArt(g)}</div>
             <div class="gym-card-info">
               <div class="gym-card-name">${g.leader}</div>
               <div class="gym-card-sub">${lk ? '🔒 ' + lk : g.type + ' · Lv.' + g.recLv + '+'}</div>
@@ -463,7 +473,7 @@
         let sparks = ''; for (let k = 0; k < 14; k++) sparks += `<i class="gs-spark" style="left:${8 + Math.random() * 84}%;bottom:${Math.random() * 30}%;animation-delay:${(Math.random() * 3).toFixed(2)}s"></i>`;
         ov.innerHTML = `
           <div class="gs-bg" style="background-image:url('${gymBackdropUrl(gym)}')"></div><div class="gs-shade"></div><div class="gs-glow"></div>${sparks}
-          <div class="gs-badge-wrap" style="margin-top:calc(60px + env(safe-area-inset-top))"><div class="gs-rays"></div><div class="gs-badge">${gym.badgeIcon || '🏅'}</div></div>
+          <div class="gs-badge-wrap" style="margin-top:calc(60px + env(safe-area-inset-top))"><div class="gs-rays"></div><div class="gs-badge">${badgeArt(gym, 'badge-award')}</div></div>
           <div class="gs-title">${firstClear ? (gym.league ? 'VICTORY!' : 'BADGE EARNED!') : 'REMATCH WON!'}</div>
           <div class="gs-sub">${gym.badgeName}</div>
           <div class="gs-quote">“${lines.win}”<br/><small style="opacity:.75;font-style:normal">— ${gym.leader}</small></div>

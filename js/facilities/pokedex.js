@@ -3,7 +3,6 @@
   const K = () => window.UIKit;
   const C = () => window.__CORE;
   const PA = () => window.__PA;
-  const NIGHT = [41, 92, 43, 52, 96, 35, 19, 46, 48, 104, 109, 37];
   const MILESTONES = [[10, { coins: 500, greatball: 5 }], [30, { coins: 1200, ultraball: 5 }], [60, { coins: 2500, ultraball: 10 }], [100, { coins: 5000, masterball: 1 }], [151, { coins: 15000, masterball: 3 }]];
   const BASE = [['hp', 'HP'], ['atk', 'Attack'], ['def', 'Defense'], ['spa', 'Sp. Atk'], ['spd', 'Sp. Def'], ['spe', 'Speed']];
   let sc = null, filter = 'all', query = '', sel = 1;
@@ -32,8 +31,8 @@
       else if ((r.legendary || []).includes(id)) out.push(`${r.name} · legendary`);
       const a = PA().alphaInfo && PA().alphaInfo(rid);
       if (a && a.id === id) out.push(`${r.name} · 👑 Alpha`);
+      if (PA().nightMonFor && PA().nightMonFor(rid) === id) out.push(`${r.name} · 🌙 night only`);
     });
-    if (NIGHT.includes(id)) out.push('Any route at night');
     const eggs = (window.__HATCHERY && window.__HATCHERY.EGG_POOL) || {};
     Object.values(eggs).forEach(p => { if (p.species.includes(id)) out.push(`Hatches from a ${p.label}`); });
     return out;

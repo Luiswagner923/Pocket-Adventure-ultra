@@ -179,7 +179,15 @@
     })();
     function temperamentFor(id) { return TEMPERAMENT[id] || 'calm'; }
     // Nocturnal visitors that join the spawn table at night (real clock).
-    const NIGHT_POOL = [41, 92, 43, 52, 96, 35, 19, 46, 48, 104, 109, 37];
+    // v25.9: every route has exactly one Pokémon that only comes out at night
+    const ROUTE_NIGHT = {
+      route1: 43, route2: 48, route3: 41, route4: 46, route5: 96, route6: 60, route7: 109, route8: 92,
+      route9: 104, route10: 93, route11: 35, route12: 120, route13: 98, route14: 42, route15: 49, route16: 53,
+      route17: 110, route18: 24, route19: 121, route20: 87, route21: 102, route22: 39, route23: 105, route24: 54,
+      route25: 79, route26: 94
+    };
+    const isNightNow = () => window.__PA_TIMEPHASE === 'night';
+    function nightMonFor(rid) { const id = ROUTE_NIGHT[rid]; return id && SPECIES_DB[id] ? id : null; }
 
     const ROUTE1_MAP_SRC = window.__ROUTE1_MAP_DATA_URI || mediaPath('route1-map.jpg');
     let mapImg = new Image();
@@ -201,7 +209,7 @@
     }
     function loadRouteMap(rt) {
       const key = routeMapKey(rt);
-      const useImg = (img, custom) => { mapImg = img; mapLoaded = true; activeMapIsCustom = custom; };
+      const useImg = (img, custom) => { if (typeof gymRun !== 'undefined' && gymRun) { gymRun.prev.mapImg = img; gymRun.prev.mapLoaded = true; gymRun.prev.activeMapIsCustom = custom; return; } mapImg = img; mapLoaded = true; activeMapIsCustom = custom; };
       if (routeMapCache[key] === false) return useImg(routeMapCache.__default || mapImg, false);
       if (routeMapCache[key]) return useImg(routeMapCache[key], true);
       if (!routeMapCache.__default) routeMapCache.__default = mapImg;
@@ -470,7 +478,7 @@
     const ROUTE_ORDER = Array.from({ length: 26 }, (_, i) => `route${i + 1}`);
     const ROUTE_TABLES = {
       route1:  { num: 1,  name: 'Route 1',  connection: 'Pallet → Viridian',       biome: 'Sunlit Meadow',      lvRange: 'Lv. 2–5',   tint: 'rgba(255, 240, 180, 0.00)', prevRoute: null,      nextRoute: 'route2',  rareRate: 0.04, rareBonus: { id: 133, minLv: 4,  maxLv: 5,  isRareBonus: true }, standard: [{ id: 16, minLv: 2, maxLv: 5, weight: 45 }, { id: 19, minLv: 2, maxLv: 4, weight: 45 }, { id: 10, minLv: 2, maxLv: 4, weight: 10 }] },
-      route2:  { num: 2,  name: 'Route 2',  connection: 'Viridian → Pewter',       biome: 'Forest Edge',        lvRange: 'Lv. 3–6',   tint: 'rgba(22, 101, 52, 0.16)',   prevRoute: 'route1',  nextRoute: 'route3',  rareRate: 0.04, rareBonus: { id: 25,  minLv: 5,  maxLv: 6,  isRareBonus: true }, standard: [{ id: 16, minLv: 3, maxLv: 5, weight: 30 }, { id: 19, minLv: 3, maxLv: 5, weight: 25 }, { id: 10, minLv: 3, maxLv: 6, weight: 25 }, { id: 13, minLv: 3, maxLv: 6, weight: 20 }] },
+      route2:  { num: 2,  name: 'Route 2',  connection: 'Viridian → Pewter',       biome: 'Forest Edge',        lvRange: 'Lv. 3–6',   tint: 'rgba(22, 101, 52, 0.16)',   prevRoute: 'route1',  nextRoute: 'route3',  rareRate: 0.04, rareBonus: { id: 25,  minLv: 5,  maxLv: 6,  isRareBonus: true }, standard: [{ id: 16, minLv: 3, maxLv: 5, weight: 30 }, { id: 19, minLv: 3, maxLv: 5, weight: 25 }, { id: 10, minLv: 3, maxLv: 6, weight: 25 }, { id: 13, minLv: 3, maxLv: 6, weight: 20 }, { id: 1, minLv: 4, maxLv: 6, weight: 6 }] },
       route3:  { num: 3,  name: 'Route 3',  connection: 'Pewter → Mt. Moon',       biome: 'Rocky Foothills',    lvRange: 'Lv. 6–10',  tint: 'rgba(180, 83, 9, 0.14)',    prevRoute: 'route2',  nextRoute: 'route4',  rareRate: 0.04, rareBonus: { id: 35,  minLv: 8,  maxLv: 10, isRareBonus: true }, standard: [{ id: 21, minLv: 6, maxLv: 9, weight: 30 }, { id: 39, minLv: 6, maxLv: 9, weight: 20 }, { id: 32, minLv: 6, maxLv: 10, weight: 25 }, { id: 29, minLv: 6, maxLv: 10, weight: 25 }] },
       route4:  { num: 4,  name: 'Route 4',  connection: 'Mt. Moon → Cerulean',     biome: 'Canyon Trail',       lvRange: 'Lv. 8–12',  tint: 'rgba(194, 65, 12, 0.16)',   prevRoute: 'route3',  nextRoute: 'route5',  rareRate: 0.04, rareBonus: { id: 56,  minLv: 10, maxLv: 12, isRareBonus: true }, standard: [{ id: 19, minLv: 8, maxLv: 11, weight: 25 }, { id: 21, minLv: 8, maxLv: 11, weight: 25 }, { id: 23, minLv: 8, maxLv: 12, weight: 25 }, { id: 27, minLv: 8, maxLv: 12, weight: 25 }] },
       route5:  { num: 5,  name: 'Route 5',  connection: 'Cerulean → Saffron',      biome: 'Lush Valley',        lvRange: 'Lv. 10–15', tint: 'rgba(34, 197, 94, 0.10)',   prevRoute: 'route4',  nextRoute: 'route6',  rareRate: 0.04, rareBonus: { id: 63,  minLv: 12, maxLv: 15, isRareBonus: true }, standard: [{ id: 43, minLv: 10, maxLv: 14, weight: 30 }, { id: 69, minLv: 10, maxLv: 14, weight: 30 }, { id: 52, minLv: 11, maxLv: 15, weight: 20 }, { id: 16, minLv: 11, maxLv: 14, weight: 20 }] },
@@ -504,11 +512,11 @@
         const llv = 60 + Math.floor(Math.random() * 11);
         return { id: lid, minLv: llv, maxLv: llv, isRareBonus: true, isLegendary: true };
       }
-      if (window.__PA_TIMEPHASE === 'night' && !table.postgame && Math.random() < 0.28) {
+      const nid = nightMonFor(routeId);
+      if (isNightNow() && nid && Math.random() < 0.25) {
         const lvs = table.standard.map(s => [s.minLv, s.maxLv]);
         const lo = Math.min(...lvs.map(a => a[0])), hi = Math.max(...lvs.map(a => a[1]));
-        const nid = NIGHT_POOL[Math.floor(Math.random() * NIGHT_POOL.length)];
-        if (SPECIES_DB[nid]) return { id: nid, minLv: lo, maxLv: hi, isRareBonus: false, isNight: true };
+        return { id: nid, minLv: lo, maxLv: hi, isRareBonus: false, isNight: true };
       }
       const balancedRareRate = Math.min(0.09, Math.max(0.05, table.rareRate || 0.07));
       if (table.rareBonus && Math.random() < balancedRareRate) {
@@ -538,11 +546,11 @@
       coins:       { name: 'Gold Coins',  icon: '🪙', weight: 30.0, rarity: 'common',   glow: '#facc15', desc: 'Currency for Kanto shops' },
       pokeball:    { name: 'Poké Ball',   icon: '🔴', weight: 26.0, rarity: 'common',   glow: '#ef4444', desc: '1.0× catch rate', ballMod: 1.0 },
       greatball:   { name: 'Great Ball',  icon: '🔵', weight: 12.0, rarity: 'uncommon', glow: '#3b82f6', desc: '1.5× catch rate', ballMod: 1.5 },
-      potion:      { name: 'Potion',      icon: '🧪', weight: 11.0, rarity: 'common',   glow: '#a855f7', desc: 'Restores 20 HP', healAmt: 20 },
-      oran:        { name: 'Oran Berry',  icon: '🫐', weight: 6.0,  rarity: 'common',   glow: '#38bdf8', desc: 'Restores 10 HP', healAmt: 10 },
+      potion:      { name: 'Potion',      icon: '🧪', weight: 11.0, rarity: 'common',   glow: '#a855f7', desc: 'Restores 40% of max HP (at least 20)', healAmt: 20, healPct: 0.4 },
+      oran:        { name: 'Oran Berry',  icon: '🫐', weight: 6.0,  rarity: 'common',   glow: '#38bdf8', desc: 'Restores 25% of max HP (at least 10)', healAmt: 10, healPct: 0.25 },
       razz:        { name: 'Razz Berry',  icon: '🍓', weight: 5.0,  rarity: 'uncommon', glow: '#f472b6', desc: '+35% catch rate in battle' },
       ultraball:   { name: 'Ultra Ball',  icon: '🟡', weight: 5.0,  rarity: 'rare',     glow: '#eab308', desc: '2.0× catch rate', ballMod: 2.0 },
-      superpotion: { name: 'Super Potion',icon: '🧴', weight: 4.2,  rarity: 'uncommon', glow: '#ec4899', desc: 'Restores 50 HP', healAmt: 50 },
+      superpotion: { name: 'Super Potion',icon: '🧴', weight: 4.2,  rarity: 'uncommon', glow: '#ec4899', desc: 'Restores 75% of max HP (at least 50)', healAmt: 50, healPct: 0.75 },
       masterball:  { name: 'Master Ball', icon: '🟣', weight: 0.8,  rarity: 'mythic',   glow: '#c084fc', desc: '100% guaranteed catch!', ballMod: 999 }
     };
     const ITEM_KEYS = Object.keys(ITEM_DEFS);
@@ -830,6 +838,7 @@
     const camera = { x: 770, y: 970, zoom: 1, targetZoom: 1 };
     let wildSpawns = [];
     let itemSpawns = [];
+    let gymRun = null; // v26: walking a gym arena (same engine as Explore)
     let itemRespawnTimer = 0;
     let inBattle = false;
     let activeWild = null;
@@ -849,6 +858,19 @@
     function totalHeals() {
       return (inventory.potion || 0) + (inventory.superpotion || 0) + (inventory.oran || 0);
     }
+    // v25.9: one healing rule everywhere: a share of max HP, never less than the item's base amount
+    function healAmountFor(key, maxHp) {
+      const d = ITEM_DEFS[key]; if (!d || !d.healAmt) return 0;
+      return Math.max(d.healAmt, Math.ceil((maxHp || 0) * (d.healPct || 0)));
+    }
+    // pick the smallest healing item that covers the damage, otherwise the strongest one you have
+    function pickHealItem(missing, maxHp) {
+      const have = ['oran', 'potion', 'superpotion'].filter(k => (inventory[k] || 0) > 0);
+      if (!have.length) return null;
+      const covers = have.find(k => healAmountFor(k, maxHp) >= missing);
+      return covers || have.sort((a, b) => healAmountFor(b, maxHp) - healAmountFor(a, maxHp))[0];
+    }
+    function fixHp(m) { if (m && !Number.isFinite(m.hp)) m.hp = Number.isFinite(m.maxHp) ? m.maxHp : 1; if (m && !Number.isFinite(m.maxHp)) m.maxHp = Math.max(1, m.hp || 1); }
 
     function ensureValidBallSelected() {
       if ((inventory[selectedBallKey] || 0) > 0) return;
@@ -959,6 +981,7 @@
     }
 
     function collidesAt(nx, ny) {
+      if (gymRun && window.__GYM_ARENA) return window.__GYM_ARENA.collides(nx, ny, gymRun.sealed);
       if (nx < 185 || nx > WORLD_W - 185 || ny < 75 || ny > WORLD_H - 115) return true;
       for (let i = 0; i < rockColliders.length; i++) {
         const r = rockColliders[i];
@@ -974,6 +997,7 @@
     }
 
     function isInsideGrass(x, y) {
+      if (gymRun) return false;
       for (let i = 0; i < grassPatches.length; i++) {
         const p = grassPatches[i];
         if (x >= p.x && x <= p.x + p.w && y >= p.y && y <= p.y + p.h) return true;
@@ -1200,7 +1224,7 @@
     const BAG_POCKETS = {
       balls:    ['pokeball', 'greatball', 'ultraball', 'masterball'],
       medicine: ['potion', 'superpotion', 'oran', 'razz'],
-      stones:   ['speciesCandy', 'fireStone', 'waterStone', 'thunderStone', 'leafStone'],
+      stones:   ['fireStone', 'waterStone', 'thunderStone', 'leafStone'],
       key:      ['townMap', 'runningShoes', 'incubator']
     };
     const POCKET_FX_COLORS = {
@@ -1523,7 +1547,7 @@
         if ((inventory[k] || 0) <= 0 || playerMon.hp >= playerMon.maxHp) return;
         inventory[k]--;
         const beforeHp = playerMon.hp;
-        playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + def.healAmt);
+        fixHp(playerMon); playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + healAmountFor(selectedBagItemKey, playerMon.maxHp));
         const gained = playerMon.hp - beforeHp;
         playTone(660, 0.11, 'sine', 0.1, 0);
         playTone(880, 0.14, 'sine', 0.1, 0.1);
@@ -1844,6 +1868,11 @@
     if (btnZoomOut) btnZoomOut.addEventListener('click', (e) => { e.stopPropagation(); zoomMapCenter(0.78); });
     if (btnZoomReset) btnZoomReset.addEventListener('click', (e) => { e.stopPropagation(); centerMapOnRoute(selectedMapRouteId || ACTIVE_ROUTE_ID); });
 
+    function nightChipHtml(rId) {
+      const nid = nightMonFor(rId); if (!nid) return '';
+      const nm = SPECIES_DB[nid].name, now = isNightNow();
+      return `<div class="kmap-night-chip${now ? ' is-now' : ''}" title="${now ? 'Out right now (night)' : 'Only appears at night'}"><img src="${homeArt(nid, false)}" alt="${nm}" loading="lazy" /><span>🌙 ${nm}${now ? '' : ' · night'}</span></div>`;
+    }
     function updateKmapDrawer(rId) {
       selectedMapRouteId = rId;
       const r = ROUTE_TABLES[rId] || ROUTE_TABLES.route1;
@@ -1861,6 +1890,11 @@
       if (kmdRareChip) {
         const rareSp = SPECIES_DB[r.rareBonus.id] || { name: 'Rare' };
         kmdRareChip.innerHTML = `<img src="${homeArt(r.rareBonus.id, false)}" alt="${rareSp.name}" /><span>★ ${rareSp.name}</span>`;
+      }
+      if (kmdRareChip && kmdRareChip.parentNode) {
+        let nc = document.getElementById('kmd-night-chip');
+        if (!nc) { nc = document.createElement('div'); nc.id = 'kmd-night-chip'; kmdRareChip.parentNode.appendChild(nc); }
+        nc.innerHTML = nightChipHtml(rId);
       }
       if (kmdTravelBtn) {
         kmdTravelBtn.textContent = isCurrent ? 'CURRENT ROUTE' : `GO TO ${r.name.toUpperCase()}`;
@@ -1969,6 +2003,7 @@
               <img src="${homeArt(r.rareBonus.id, false)}" alt="${rareSp.name}" loading="lazy" />
               <span>★ ${rareSp.name}</span>
             </div>
+            ${nightChipHtml(rId)}
           </div>
         `;
         card.addEventListener('click', () => {
@@ -2249,7 +2284,8 @@
       mon.skewDeg += (targetSkew - mon.skewDeg) * Math.min(1, dt * 14);
 
       mon.domEl.style.zIndex = String(Math.round(mon.y));
-      mon.domEl.style.transform = `translate3d(${(sx + offsetX * effZoom).toFixed(1)}px, ${(sy + offsetY * effZoom).toFixed(1)}px, 0) scale(${(safeFace * scaleX * effZoom).toFixed(3)}, ${(scaleY * effZoom).toFixed(3)}) skewX(${mon.skewDeg.toFixed(2)}deg) rotate(${mon.leanDeg.toFixed(2)}deg)`;
+      const zm = effZoom * (mon.sizeMul || 1);
+      mon.domEl.style.transform = `translate3d(${(sx + offsetX * effZoom).toFixed(1)}px, ${(sy + offsetY * effZoom).toFixed(1)}px, 0) scale(${(safeFace * scaleX * zm).toFixed(3)}, ${(scaleY * zm).toFixed(3)}) skewX(${mon.skewDeg.toFixed(2)}deg) rotate(${mon.leanDeg.toFixed(2)}deg)`;
     }
 
     // Draw Detailed, Authentic Overworld Items Directly on the Route 1 Ground
@@ -3311,7 +3347,7 @@
         ivs,
         evs,
         maxHp: stats.hp,
-        hp: entry.hp !== undefined ? Math.min(stats.hp, Math.max(0, entry.hp)) : stats.hp
+        hp: (entry.hp !== undefined && entry.hp !== null && Number.isFinite(Number(entry.hp))) ? Math.min(stats.hp, Math.max(0, Number(entry.hp))) : stats.hp
       };
     }
 
@@ -3368,6 +3404,36 @@
       return autoSortStorageList(list);
     }
 
+    // v25.9: the Pokédex remembers every species you've owned, even after it evolves
+    function registerDex(save, id, shiny) {
+      if (!id) return;
+      if (!save.pokedex || typeof save.pokedex !== 'object') save.pokedex = {};
+      const e = save.pokedex[id] || (save.pokedex[id] = { caught: 0, shiny: false });
+      e.caught = Math.max(1, e.caught || 0);
+      if (shiny) e.shiny = true;
+    }
+    // one-time repair for saves that already lost pre-evolution entries
+    function repairDexOnce() {
+      const s = loadSave(); if (!s || s.dexEvoFixV1) return;
+      const T = (window.__EVOS && window.__EVOS.table) || {};
+      const prevOf = {}; Object.keys(T).forEach(f => T[f].forEach(e => { prevOf[e.to] = Number(f); }));
+      (s.caughtList || []).forEach(m => {
+        if (!m || !m.id) return;
+        registerDex(s, m.id, !!m.isShiny);
+        // only mons you raised yourself (starter, hatched, or caught as a lower form) evolved from a pre-form
+        let cur = m.id, guard = 0;
+        if (m.evolvedFrom || m.hatched || /^(starter|egg_|mon_)/.test(String(m.uid || ''))) {
+          const caughtAs = Number(String(m.uid || '').split('_')[1]) || null;
+          while (prevOf[cur] && guard++ < 3) {
+            if (caughtAs && caughtAs === cur && !m.evolvedFrom) break; // caught already evolved: no pre-form
+            cur = prevOf[cur]; registerDex(s, cur, false);
+            if (caughtAs && caughtAs === cur) break;
+          }
+        }
+      });
+      s.dexEvoFixV1 = true; writeSave(s);
+    }
+
     function addCapturedPokemonToBox(wildMon) {
       if (window.__EXPLORE_WORLD) { try { window.__EXPLORE_WORLD.onCaught(wildMon.id); } catch (_) {} }
       const save = loadSave() || {};
@@ -3390,8 +3456,7 @@
       save.caughtCount = save.caughtList.length;
       if (wildMon.isAlpha) { newMon.isAlpha = true; }
       if (Array.isArray(save.party) && save.party.length < 6 && !save.party.includes(newMon.uid)) { save.party.push(newMon.uid); newMon._joinedParty = true; }
-      if (!save.speciesCandy) save.speciesCandy = {};
-      save.speciesCandy[wildMon.id] = (save.speciesCandy[wildMon.id] || 0) + 3;
+      registerDex(save, wildMon.id, !!wildMon.isShiny);
       // shiny catch streak: catching the same species in a row raises its shiny odds
       const prevStreak = save.shinyStreak && save.shinyStreak.id === wildMon.id ? save.shinyStreak.n || 0 : 0;
       save.shinyStreak = { id: wildMon.id, n: prevStreak + 1 };
@@ -3643,10 +3708,10 @@
         const box = getStorageBox();
         const mon = box.find(m => m.uid === pcSelectedUid);
         if (!mon) return;
-        const healKey = (inventory.oran || 0) > 0 ? 'oran' : ((inventory.potion || 0) > 0 ? 'potion' : null);
+        const healKey = pickHealItem(mon.maxHp - mon.hp, mon.maxHp);
         if (!healKey) { showToast('No Potions or Oran Berries left!'); return; }
         inventory[healKey]--;
-        const healAmt = ITEM_DEFS[healKey].heal || 20;
+        const healAmt = healAmountFor(healKey, mon.maxHp);
         if (mon.uid === playerMon.uid) {
           playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + healAmt);
         } else {
@@ -4132,6 +4197,7 @@
     if (wbLog) { wbLog.setAttribute('aria-live', 'polite'); wbLog.setAttribute('role', 'status'); }
 
     function updateBattleHud() {
+      fixHp(playerMon); if (activeWild) fixHp(activeWild);
       if (!activeWild) return;
       ensureValidBallSelected();
       const ePct = Math.max(0, Math.round((activeWild.hp / activeWild.maxHp) * 100));
@@ -4351,10 +4417,9 @@
       const after = normalizeBoxEntry(entry);
       entry.maxHp = after.maxHp;
       entry.hp = Math.max(1, Math.round(after.maxHp * ratio));
-      if (!s.pokedex) s.pokedex = {};
-      if (!s.pokedex[toId]) s.pokedex[toId] = { caught: 0, shiny: false };
-      s.pokedex[toId].caught = (s.pokedex[toId].caught || 0) + 1;
-      if (entry.isShiny) s.pokedex[toId].shiny = true;
+      registerDex(s, before.id, !!entry.isShiny); // keep the pre-evolution entry
+      registerDex(s, toId, !!entry.isShiny);
+      entry.evolvedFrom = (entry.evolvedFrom || []).concat([before.id]);
       if (s.evoDeclined) delete s.evoDeclined[uid];
       s.totalEvolutions = (s.totalEvolutions || 0) + 1;
       s.caughtList = autoSortStorageList(list);
@@ -4501,6 +4566,14 @@
             }
           }
         }
+        if (wasGym && gymRun) {
+          gymRun.pending = false;
+          const w = gymRun.activeActor;
+          if (w && wildSpawns.includes(w)) {
+            w.noticed = false; w.emote = null; w.reactT = 0; w.calmT = 5;
+            if (!w.gymBoss) { w.x = w.homeX; w.y = w.homeY; }
+          }
+        }
         // nobody pounces the instant a battle ends
         wildSpawns.forEach(o => { if (o.temper === 'charge') { o.noticed = false; o.calmT = Math.max(o.calmT || 0, 4); } });
       } catch (e) { console.error('endWildBattle cleanup:', e); }
@@ -4528,6 +4601,153 @@
       }
     }
 
+
+
+    // =========================================================================
+    // v26 GYM ARENAS: walk the gym like a route, beat the guardians, then the Apex
+    // =========================================================================
+    function makeGuardian(spec, spot, idx) {
+      const isBoss = idx === 'boss';
+      const sp = SPECIES_DB[spec.id] || SPECIES_DB[25];
+      const ivs = { hp: 20, atk: 20, def: 20, spa: 20, spd: 20, spe: 20 };
+      const nature = getNatureObj('Hardy');
+      const stats = calcAuthenticStats(spec.id, spec.lv, ivs, zeroEVs(), nature);
+      const domEl = document.createElement('img');
+      domEl.className = 'overworld-mon-actor' + (isBoss ? ' is-gym-boss' : ' is-guardian');
+      domEl.alt = sp.name;
+      domEl.draggable = false;
+      spriteLayer.appendChild(domEl);
+      setAnimatedSpriteSrc(domEl, spec.id, false);
+      return {
+        uid: isBoss ? 9099 : 9000 + idx, id: spec.id, name: sp.name, loco: sp.loco, lv: spec.lv,
+        ivs, evs: zeroEVs(), nature, stats, hp: stats.hp, maxHp: stats.hp, isShiny: false, isRareBonus: false, color: sp.color,
+        x: spot.x, y: spot.y, homeX: spot.x, homeY: spot.y, vx: 0, vy: 0, targetVx: 0, targetVy: 0,
+        wanderAng: Math.random() * Math.PI * 2, aiState: 'idle',
+        temper: isBoss ? 'calm' : (idx % 2 ? 'curious' : 'charge'),
+        mode: isBoss ? 'sleep' : 'wander',
+        noticed: false, reactT: 0, emote: null, hidden: false, teleportCd: 99, zzzT: 0, isNight: false,
+        aiTimer: 0.6 + Math.random() * 2, lookTimer: 1.2 + Math.random() * 2.2, stride: Math.random() * Math.PI * 2,
+        lastStepSign: 1, facingLeft: spot.x > WORLD_W / 2, faceScale: spot.x > WORLD_W / 2 ? 1 : -1, moveBlend: 0, leanDeg: 0, skewDeg: 0,
+        leashBase: isBoss ? 26 : 110, sizeMul: isBoss ? 1.6 : 1.05,
+        gymIdx: isBoss ? undefined : idx, gymBoss: isBoss, domEl
+      };
+    }
+
+    function enterGymArena(gym, opts = {}) {
+      const GA = window.__GYM_ARENA;
+      if (!GA || !gym) return false;
+      if (gymRun) exitGymArena(false);
+      ensureExploreActiveForBattle();
+      if (inBattle) return false;
+      const roster = GA.buildRoster(gym, { SPECIES_TYPES, SPECIES_DB });
+      if (!roster.boss) return false;
+      window.__PA_TRIAL = gym;
+      const prev = { x: playerMon.x, y: playerMon.y, wild: wildSpawns, items: itemSpawns, mapImg, mapLoaded, activeMapIsCustom };
+      prev.wild.forEach(w => { if (w.domEl) w.domEl.style.display = 'none'; });
+      gymRun = {
+        gym, prev, opts,
+        roster: roster.guardians.map(g => Object.assign({}, g, { done: false })),
+        bossSpec: roster.boss, bossName: (SPECIES_DB[roster.boss.id] || {}).name || 'Apex',
+        sealed: true, left: roster.guardians.length, pending: false, activeActor: null,
+        floor: GA.paintFloor(gym)
+      };
+      // a drawn top-down floor (maps/gym-<id>.jpg) replaces the painted one when it exists
+      const im = new Image();
+      im.onload = () => { if (gymRun && gymRun.gym === gym) { gymRun.floor = im; mapImg = im; } };
+      im.src = './maps/gym-' + gym.id + '.jpg';
+      mapImg = gymRun.floor; mapLoaded = true; activeMapIsCustom = true;
+      itemSpawns = [];
+      const spots = GA.guardianSpots(gymRun.roster.length);
+      wildSpawns = gymRun.roster.map((g, i) => makeGuardian(g, spots[i], i));
+      wildSpawns.push(makeGuardian(gymRun.bossSpec, { x: GA.DAIS.x, y: GA.DAIS.y }, 'boss'));
+      playerMon.x = GA.ENTRY.x; playerMon.y = GA.ENTRY.y; playerMon.vx = 0; playerMon.vy = 0;
+      camera.x = playerMon.x; camera.y = playerMon.y; camera.targetZoom = 1;
+      input.dx = 0; input.dy = 0; input.mag = 0;
+      encounterCooldown = 1.5;
+      if (exploreScreen) exploreScreen.classList.add('is-gym-run');
+      GA.showHud(gymRun, () => exitGymArena(true));
+      if (routeLabelEl) routeLabelEl.textContent = String(gym.city).toUpperCase();
+      showToast(`${gym.city}: defeat ${gymRun.left} guardians to break the Apex's seal!`);
+      if (window.__MUSIC && window.__MUSIC.sync) window.__MUSIC.sync();
+      return true;
+    }
+
+    function exitGymArena(openGymModal) {
+      const run = gymRun;
+      if (!run) return;
+      gymRun = null;
+      window.__PA_TRIAL = null;
+      wildSpawns.forEach(w => { if (w.domEl && w.domEl.parentNode) w.domEl.parentNode.removeChild(w.domEl); });
+      wildSpawns = run.prev.wild;
+      wildSpawns.forEach(w => { if (w.domEl) w.domEl.style.display = ''; });
+      itemSpawns = run.prev.items;
+      mapImg = run.prev.mapImg; mapLoaded = run.prev.mapLoaded; activeMapIsCustom = run.prev.activeMapIsCustom;
+      playerMon.x = run.prev.x; playerMon.y = run.prev.y; playerMon.vx = 0; playerMon.vy = 0;
+      camera.x = playerMon.x; camera.y = playerMon.y;
+      encounterCooldown = 2;
+      if (exploreScreen) exploreScreen.classList.remove('is-gym-run');
+      if (window.__GYM_ARENA) window.__GYM_ARENA.hideHud();
+      refreshTopHud();
+      saveExploreState();
+      if (window.__refreshV20Hud) { try { window.__refreshV20Hud(); } catch (_) {} }
+      if (window.__MUSIC && window.__MUSIC.sync) window.__MUSIC.sync();
+      if (openGymModal) {
+        const gm = document.getElementById('gym-modal');
+        if (gm) gm.classList.remove('hidden');
+        if (window.__renderGymModal) window.__renderGymModal();
+      }
+      if (run.opts && typeof run.opts.onExit === 'function') run.opts.onExit();
+    }
+
+    function gymEncounter(w) {
+      const run = gymRun;
+      if (!run || inBattle || run.pending) return;
+      if (w.gymBoss && run.sealed) return;
+      run.pending = true;
+      run.activeActor = w;
+      const total = run.roster.length + 1;
+      const stageIdx = w.gymBoss ? run.roster.length : w.gymIdx;
+      const spec = w.gymBoss ? run.bossSpec : run.roster[w.gymIdx];
+      input.dx = 0; input.dy = 0; input.mag = 0;
+      w.emote = { ch: '!', t: 1.0 };
+      playTone(880, 0.07, 'square', 0.05, 0);
+      const launch = () => {
+        if (!gymRun) return;
+        startGymStageBattle(run.gym, spec, stageIdx, total, (wasBoss) => onArenaWin(w, wasBoss), () => onArenaLose());
+        if (!inBattle) run.pending = false;
+      };
+      if (w.gymBoss && window.__showGymVs) window.__showGymVs(run.gym, spec, launch);
+      else setTimeout(launch, 450);
+    }
+
+    function onArenaWin(w, wasBoss) {
+      const run = gymRun;
+      if (!run) return;
+      run.pending = false;
+      if (wasBoss) { exitGymArena(true); return; }
+      if (run.roster[w.gymIdx]) run.roster[w.gymIdx].done = true;
+      const i = wildSpawns.indexOf(w);
+      if (i >= 0) wildSpawns.splice(i, 1);
+      for (let k = 0; k < 14; k++) spawnParticle(w.x + (Math.random() - 0.5) * 30, w.y - 12 + (Math.random() - 0.5) * 24, (Math.random() - 0.5) * 80, -30 - Math.random() * 40, 0.7, 3, k % 2 ? '#fde047' : '#ffffff');
+      if (w.domEl && w.domEl.parentNode) w.domEl.parentNode.removeChild(w.domEl);
+      run.left = run.roster.filter(g => !g.done).length;
+      if (run.left <= 0) {
+        run.sealed = false;
+        const boss = wildSpawns.find(o => o.gymBoss);
+        if (boss) { boss.mode = 'wander'; boss.temper = 'curious'; boss.leashBase = 240; boss.emote = { ch: '!', t: 1.6 }; }
+        showToast(`👑 The seal shatters! Apex ${run.bossName} awaits on the dais!`);
+        playTone(523.25, 0.12, 'triangle', 0.12, 0); playTone(783.99, 0.12, 'triangle', 0.12, 0.12); playTone(1046.5, 0.3, 'triangle', 0.14, 0.24);
+      } else {
+        showToast(`Guardian down! ${run.left} left before the Apex.`);
+      }
+      if (window.__GYM_ARENA) window.__GYM_ARENA.updateHud(run);
+    }
+
+    function onArenaLose() {
+      if (!gymRun) return;
+      showToast(`Your team is worn out. You retreat from ${gymRun.gym.city} to recover.`);
+      exitGymArena(true);
+    }
 
     function makeGymOpponentMon(spec) {
       const sp = SPECIES_DB[spec.id] || SPECIES_DB[25];
@@ -5317,18 +5537,14 @@
     wbBtnHeal.addEventListener('click', () => {
       if (battleBusy || playerMon.hp >= playerMon.maxHp || totalHeals() <= 0) return;
       setBattleButtonsEnabled(false);
-      let healAmt = 0;
-      let usedName = '';
-      if ((inventory.oran || 0) > 0) {
-        inventory.oran--;
-        healAmt = ITEM_DEFS.oran.heal;
-        usedName = 'Oran Berry';
-      } else if ((inventory.potion || 0) > 0) {
-        inventory.potion--;
-        healAmt = ITEM_DEFS.potion.heal;
-        usedName = 'Potion';
-      }
-      playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + healAmt);
+      fixHp(playerMon);
+      const healKey = pickHealItem(playerMon.maxHp - playerMon.hp, playerMon.maxHp);
+      if (!healKey) { setBattleButtonsEnabled(true); return; }
+      inventory[healKey]--;
+      const usedName = ITEM_DEFS[healKey].name;
+      const before = playerMon.hp;
+      playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + healAmountFor(healKey, playerMon.maxHp));
+      const healAmt = Math.round(playerMon.hp - before);
       saveExploreState();
       wbLog.textContent = `Used ${usedName}! ${playerMon.name} restored +${healAmt} HP!`;
       spawnFloatingPop(`+${healAmt} HP`, false, 'is-super');
@@ -5401,7 +5617,7 @@
             playTone(1046.5, 0.34, 'triangle', 0.16, 0.33);
             wbLog.textContent = `Gotcha! ${targetMon.name} was caught! ${playerMon.name} gained +${expGain} Catch EXP${leveled ? ` & leveled up to Lv.${playerMon.lv}!` : '!'}`;
             updateBattleHud();
-            showToast(`★ Caught ${targetMon.name}! (+${expGain} EXP • +3 Candy)`);
+            showToast(`★ Caught ${targetMon.name}! (+${expGain} EXP)`);
             setTimeout(() => endWildBattle(false, true), 1250);
           } else {
             wbPokeballActor.className = 'wb-pokeball-actor hidden';
@@ -5435,10 +5651,13 @@
     btnInteract.addEventListener('click', () => {
       if (inBattle) return;
       if (nearestWild) {
-        startWildBattle(nearestWild);
+        if (gymRun) { if (!(nearestWild.gymBoss && gymRun.sealed)) gymEncounter(nearestWild); else showToast('🔒 The Apex is sealed. Defeat every guardian first!'); }
+        else startWildBattle(nearestWild);
       } else if (nearestSign) {
         showToast(nearestSign.text);
         playTone(660, 0.09, 'sine', 0.08, 0);
+      } else if (gymRun) {
+        showToast(gymRun.sealed ? `Defeat ${gymRun.left} more guardian${gymRun.left === 1 ? '' : 's'} to break the seal!` : `The Apex ${gymRun.bossName} awaits on the dais!`);
       } else if (window.__EXPLORE_WORLD && window.__EXPLORE_WORLD.interact(playerMon)) {
         // handled by the world module (berries, dig spots, scan pulse)
       } else {
@@ -5463,7 +5682,7 @@
 
       if (encounterCooldown > 0) encounterCooldown -= dt;
       // wild Pokémon wander off now and then and new ones arrive (fresh encounters + fresh shiny rolls)
-      if (!inBattle) {
+      if (!inBattle && !gymRun) {
         wanderT = (typeof wanderT === 'number' ? wanderT : 30) - dt;
         if (wanderT <= 0) {
           wanderT = 30 + Math.random() * 20;
@@ -5474,7 +5693,7 @@
       if (routeTransitionLock > 0) routeTransitionLock -= dt;
 
       // Respawn overworld items periodically if under 6
-      if (!inBattle && itemSpawns.length < 6) {
+      if (!inBattle && !gymRun && itemSpawns.length < 6) {
         itemRespawnTimer += dt;
         if (itemRespawnTimer >= 10) {
           itemRespawnTimer = 0;
@@ -5552,7 +5771,7 @@
       }
 
       // Check on-foot North / South Route Exit Gates
-      if (!inBattle && routeTransitionLock <= 0) {
+      if (!inBattle && !gymRun && routeTransitionLock <= 0) {
         const curRt = ROUTE_TABLES[ACTIVE_ROUTE_ID] || ROUTE_TABLES.route1;
         if (curRt.nextRoute && Math.abs(playerMon.x - WORLD_W / 2) < 95 && playerMon.y <= 102) {
           travelToRoute(curRt.nextRoute, 'south');
@@ -5592,7 +5811,7 @@
               for (let k = 0; k < 4; k++) spawnParticle(w.x + (Math.random() - 0.5) * 30, w.y - 4 - Math.random() * 10, (Math.random() - 0.5) * 50, -26 - Math.random() * 22, 0.55, 2.4 + Math.random() * 1.6, k % 3 ? '#4ade80' : '#a3e635');
             }
           }
-          w.leash = 102;
+          w.leash = w.leashBase || 102;
           if (w.mode === 'sleep') {
             aiOverride = true;
             w.targetVx = 0; w.targetVy = 0;
@@ -5728,8 +5947,8 @@
 
           const distToPlayer = Math.hypot(playerMon.x - w.x, playerMon.y - w.y);
           const anyOverlayOpen = !!document.querySelector('.fx-scene, .hx-cine, .gs-overlay, .v20-modal:not(.hidden), .modal-backdrop.open, #kanto-map-modal:not(.hidden), #pc-modal:not(.hidden), #bag-modal:not(.hidden), #pokecenter-modal:not(.hidden), #v241-stat-modal:not(.hidden)');
-          if (!anyOverlayOpen && distToPlayer < 36 && encounterCooldown <= 0 && !(w.calmT > 0)) {
-            startWildBattle(w);
+          if (!anyOverlayOpen && distToPlayer < 36 && encounterCooldown <= 0 && !(w.calmT > 0) && !(gymRun && (gymRun.pending || (w.gymBoss && gymRun.sealed)))) {
+            if (gymRun) gymEncounter(w); else startWildBattle(w);
           } else if (distToPlayer < nearestWildDist) {
             nearestWildDist = distToPlayer;
             nearestWild = w;
@@ -5739,7 +5958,7 @@
 
       // Signpost proximity check
       nearestSign = null;
-      for (let i = 0; i < signs.length; i++) {
+      for (let i = 0; i < (gymRun ? 0 : signs.length); i++) {
         if (Math.hypot(playerMon.x - signs[i].x, playerMon.y - signs[i].y) < 62) {
           nearestSign = signs[i];
           break;
@@ -5750,7 +5969,7 @@
         interactIcon.textContent = '⚔️';
         interactLabel.textContent = 'BATTLE';
         btnInteract.classList.add('pulse-ready');
-        hintBanner.textContent = nearestWild.hidden ? 'Something is rustling in the grass…' : `${nearestWild.isRareBonus ? '💎 RARE · ' : ''}${nearestWild.mode === 'sleep' ? '💤 Sleeping ' : 'Wild '}${nearestWild.isShiny ? '✨ Shiny ' : ''}${nearestWild.name} Lv.${nearestWild.lv}${nearestWild.mode === 'sleep' ? ' · sneak up for a better catch' : ` (${nearestWild.nature.name})`}`;
+        hintBanner.textContent = gymRun ? (nearestWild.gymBoss ? (gymRun.sealed ? `👑 Apex ${nearestWild.name} Lv.${nearestWild.lv} · sealed until every guardian falls` : `👑 Apex ${nearestWild.name} Lv.${nearestWild.lv} · walk up to challenge it!`) : `⚔️ Guardian ${nearestWild.name} Lv.${nearestWild.lv} · walk into it to battle`) : nearestWild.hidden ? 'Something is rustling in the grass…' : `${nearestWild.isRareBonus ? '💎 RARE · ' : ''}${nearestWild.mode === 'sleep' ? '💤 Sleeping ' : 'Wild '}${nearestWild.isShiny ? '✨ Shiny ' : ''}${nearestWild.name} Lv.${nearestWild.lv}${nearestWild.mode === 'sleep' ? ' · sneak up for a better catch' : ` (${nearestWild.nature.name})`}`;
         hintBanner.classList.remove('hidden');
       } else if (nearestSign) {
         interactIcon.textContent = '🪧';
@@ -5759,7 +5978,7 @@
         hintBanner.textContent = nearestSign.text;
         hintBanner.classList.remove('hidden');
       } else {
-        const wi = window.__EXPLORE_WORLD && window.__EXPLORE_WORLD.nearestInteract && window.__EXPLORE_WORLD.nearestInteract(playerMon);
+        const wi = !gymRun && window.__EXPLORE_WORLD && window.__EXPLORE_WORLD.nearestInteract && window.__EXPLORE_WORLD.nearestInteract(playerMon);
         if (wi) {
           interactIcon.textContent = wi.icon;
           interactLabel.textContent = wi.label;
@@ -5767,8 +5986,8 @@
           hintBanner.textContent = wi.hint;
           hintBanner.classList.remove('hidden');
         } else {
-          interactIcon.textContent = '🌿';
-          interactLabel.textContent = 'SCAN';
+          interactIcon.textContent = gymRun ? '🏛️' : '🌿';
+          interactLabel.textContent = gymRun ? 'GOAL' : 'SCAN';
           btnInteract.classList.remove('pulse-ready');
           hintBanner.classList.add('hidden');
         }
@@ -5860,10 +6079,10 @@
         ctx.fillText(`${arrow} ${label}`, gx, gy - 1);
         ctx.restore();
       };
-      if (activeRt.nextRoute && ROUTE_TABLES[activeRt.nextRoute]) {
+      if (!gymRun && activeRt.nextRoute && ROUTE_TABLES[activeRt.nextRoute]) {
         drawGate(WORLD_W / 2, 92, ROUTE_TABLES[activeRt.nextRoute].name.toUpperCase(), '▲');
       }
-      if (activeRt.prevRoute && ROUTE_TABLES[activeRt.prevRoute]) {
+      if (!gymRun && activeRt.prevRoute && ROUTE_TABLES[activeRt.prevRoute]) {
         drawGate(WORLD_W / 2, WORLD_H - 132, ROUTE_TABLES[activeRt.prevRoute].name.toUpperCase(), '▼');
       }
 
@@ -5875,7 +6094,8 @@
         }
       }
 
-      if (window.__EXPLORE_WORLD) window.__EXPLORE_WORLD.drawGround(ctx, now, { camera, effZoom, playerMon, ACTIVE_ROUTE_ID });
+      if (gymRun) { if (window.__GYM_ARENA) window.__GYM_ARENA.drawOverlay(ctx, now, gymRun); }
+      else if (window.__EXPLORE_WORLD) window.__EXPLORE_WORLD.drawGround(ctx, now, { camera, effZoom, playerMon, ACTIVE_ROUTE_ID });
 
       // Ground shadows & auras for wild Pokémon
       for (let i = 0; i < wildSpawns.length; i++) {
@@ -5913,11 +6133,11 @@
         ctx.beginPath();
         ctx.roundRect(-24, 10, 48, 15, 7);
         ctx.fill();
-        ctx.fillStyle = w.isShiny ? '#fde047' : w.isRareBonus ? '#7dd3fc' : '#f8fafc';
+        ctx.fillStyle = w.gymBoss ? '#fde047' : w.isShiny ? '#fde047' : w.isRareBonus ? '#7dd3fc' : '#f8fafc';
         ctx.font = 'bold 9.5px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`Lv.${w.lv}${w.isShiny ? '✨' : w.isRareBonus ? '💎' : ''}`, 0, 18);
+        ctx.fillText(w.gymBoss ? `👑 Lv.${w.lv}` : w.gymIdx !== undefined ? `⚔️ Lv.${w.lv}` : `Lv.${w.lv}${w.isShiny ? '✨' : w.isRareBonus ? '💎' : ''}`, 0, 18);
         ctx.restore();
       }
 
@@ -5984,7 +6204,7 @@
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, viewW, viewH);
 
-      if (window.__EXPLORE_WORLD) {
+      if (window.__EXPLORE_WORLD && !gymRun) {
         try {
           window.__EXPLORE_WORLD.frame(dt, now, { camera, effZoom, viewW, viewH, playerMon, wildSpawns, itemSpawns, grassPatches, rockColliders, signs, ACTIVE_ROUTE_ID, ROUTE_TABLES, WORLD_W, WORLD_H, inBattle, isMoving, isDashing, mapImg, spawnParticle, spawnFloatingText, collidesAt });
         } catch (err) { if (!window.__ewErr) { window.__ewErr = 1; console.warn('explore world frame failed', err); } }
@@ -6001,11 +6221,14 @@
     }
 
     function initExploreMode() {
+      try { repairDexOnce(); } catch (_) {}
       resizeExploreCanvas();
       syncPartnerFromSave();
-      loadRouteMap(ROUTE_TABLES[ACTIVE_ROUTE_ID]);
-      if (wildSpawns.length === 0) spawnWildPokemon();
-      if (itemSpawns.length === 0) seedInitialItems();
+      if (!gymRun) {
+        loadRouteMap(ROUTE_TABLES[ACTIVE_ROUTE_ID]);
+        if (wildSpawns.length === 0) spawnWildPokemon();
+        if (itemSpawns.length === 0) seedInitialItems();
+      }
       inBattle = false;
       routeTransitionLock = 0;
       wbOverlay.classList.add('hidden');
@@ -6054,8 +6277,16 @@
       getItemDef: (k) => ITEM_DEFS[k] || BAG_EXTRA_DEFS[k] || null,
       getSelectedBall: () => selectedBallKey,
       setSelectedBall: (k) => { if (BALL_ORDER.includes(k)) { selectedBallKey = k; saveExploreState(); refreshTopHud(); } },
+      healAmountFor: (key, maxHp) => healAmountFor(key, maxHp),
+      enterGymArena: (gym, opts) => enterGymArena(gym, opts),
+      exitGymArena: (open) => exitGymArena(open),
+      inGymArena: () => !!gymRun,
+      getWildSpawns: () => wildSpawns,
+      gymArenaState: () => gymRun,
+      nightMonFor: (rid) => nightMonFor(rid),
+      pickWeightedWild: (rid) => pickWeightedWild(rid),
       healMon: (uid, amt) => {
-        if (uid === playerMon.uid) { const b0 = playerMon.hp; playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + amt); saveExploreState(); refreshTopHud(); return playerMon.hp - b0; }
+        if (uid === playerMon.uid) { fixHp(playerMon); const b0 = playerMon.hp; playerMon.hp = Math.min(playerMon.maxHp, playerMon.hp + amt); saveExploreState(); refreshTopHud(); return playerMon.hp - b0; }
         const s = loadSave() || {}; const e = (s.caughtList || []).find(m => m.uid === uid); if (!e) return 0;
         const n = normalizeBoxEntry(e); const nh = Math.min(n.maxHp, Math.max(0, n.hp) + amt); e.hp = nh; e.maxHp = n.maxHp; writeSave(s); return nh - n.hp;
       },
@@ -6099,17 +6330,8 @@
           <circle cx="12" cy="12" r="3.4" fill="${btnCol}" stroke="#0f172a" stroke-width="2"/>
         </svg>`;
       },
-      getCandyCount: (speciesId) => {
-        const save = loadSave() || {};
-        const map = save.speciesCandy || {};
-        return map[speciesId] || 0;
-      },
-      addSpeciesCandy: (speciesId, amount = 3) => {
-        const save = loadSave() || {};
-        if (!save.speciesCandy) save.speciesCandy = {};
-        save.speciesCandy[speciesId] = (save.speciesCandy[speciesId] || 0) + amount;
-        writeSave(save);
-        return save.speciesCandy[speciesId];
-      }
+      // v25.9: candy removed; evolutions use level and stones only
+      getCandyCount: () => 0,
+      addSpeciesCandy: () => 0
     };
   })();

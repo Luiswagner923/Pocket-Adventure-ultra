@@ -485,7 +485,8 @@
   }
 
   window.__startGymCinematicWalkthrough = function(gym) {
-    playGymCutscene(gym, () => startGymFloorWalkthrough(gym));
+    // v26: walk the gym like Explore (same engine and sprites); the old side-scroller is only a fallback
+    playGymCutscene(gym, () => { if (!(window.__PA && window.__PA.enterGymArena && window.__PA.enterGymArena(gym))) startGymFloorWalkthrough(gym); });
   };
 })();
 

@@ -1,5 +1,5 @@
 /* Pocket Adventure v25 — Pokémon Center (rebuilt).
-   Heals the active partner AND every Pokémon in save.caughtList. */
+   Shows and heals your team; Pokémon in storage are rested quietly too. */
 (() => {
   const K = () => window.UIKit;
   const C = () => window.__CORE;
@@ -7,12 +7,12 @@
 
   let sc = null, busy = false;
 
-  // Team first (they get the healing machine slots), then the rest of the box.
+  // Only your team appears here (they get the healing machine slots).
   function team() {
     const pa = PA(); const p = pa.getPlayerMon();
     const party = pa.getParty ? pa.getParty() : [];
+    // only your team appears at the healing station (storage Pokémon are rested automatically, like the PC in the games)
     const out = party.map((m, i) => Object.assign({}, m, { partner: i === 0, inParty: true }));
-    K().box().forEach(m => { if (!out.some(o => o.uid === m.uid)) out.push(m); });
     if (!out.length && p) out.push({ uid: p.uid, id: p.id, name: p.name, lv: p.lv, hp: p.hp, maxHp: p.maxHp, isShiny: p.isShiny, partner: true });
     return out;
   }

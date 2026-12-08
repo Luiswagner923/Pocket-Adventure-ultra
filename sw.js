@@ -2,15 +2,15 @@
 // - App shell (html/js/css) is network-first with cache fallback, so updates arrive immediately.
 // - Art (local images + PokeAPI sprites) is cache-first in a separate cache that survives app updates.
 // - The page can ask us to pre-cache a list of sprite URLs (all 151 battle sprites) in the background.
-const VERSION = 'pa-v25-7';
+const VERSION = 'pa-v26-1';
 const ART = 'pa-art-v1';
 const ART_LIMIT = 1400; // max cached art entries
 const SHELL = [
   './', './index.html', './styles.css', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/favicon-32.png', './icons/logo-full.jpg', './media/loop.webm',
   './css/facilities.css', './css/battle-ui.css', './css/scenes.css', './js/data/evolutions.js', './js/scenes/evolution.js', './js/scenes/sanctuary-life.js',
-  './js/core/video-fit.js', './js/core/music.js', './js/core/core.js', './js/scenes/press-start.js', './js/screens/starter-hatchery.js', './js/explore/explore.js', './js/explore/explore-world.js', './js/screens/sanctuary.js', './js/screens/gyms.js',
+  './js/core/video-fit.js', './js/core/music.js', './js/core/core.js', './js/scenes/press-start.js', './js/screens/starter-hatchery.js', './js/explore/explore.js', './js/explore/explore-world.js', './js/explore/gym-arena.js', './js/screens/sanctuary.js', './js/screens/gyms.js',
   './js/modules/ui-polish.js', './js/modules/weather-gear.js', './js/modules/stat-inspector.js', './js/modules/gym-cinematic.js',
-  './js/ui-kit.js', './js/facilities/hatchery.js', './js/facilities/mart.js', './js/facilities/center.js', './js/facilities/quests.js', './js/facilities/team.js', './js/facilities/bag.js', './js/facilities/storage.js', './js/facilities/pokedex.js', './js/battle/battle-ui.js', './js/dev/selftest.js', './js/dev/selftest.js'
+  './js/ui-kit.js', './js/facilities/hatchery.js', './js/facilities/mart.js', './js/facilities/center.js', './js/facilities/quests.js', './js/facilities/team.js', './js/facilities/bag.js', './js/facilities/storage.js', './js/facilities/pokedex.js', './js/battle/battle-ui.js', './js/dev/selftest.js', './badges/badge-pewter.png', './badges/badge-cerulean.png', './badges/badge-vermilion.png', './badges/badge-celadon.png', './badges/badge-fuchsia.png', './badges/badge-saffron.png', './badges/badge-cinnabar.png', './badges/badge-viridian.png'
 ];
 
 self.addEventListener('install', e => {

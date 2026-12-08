@@ -6,7 +6,7 @@
   const POCKETS = [
     { id: 'balls', label: 'Poké Balls', icon: 'pokeball', keys: ['pokeball', 'greatball', 'ultraball', 'masterball'] },
     { id: 'medicine', label: 'Medicine', icon: 'potion', keys: ['potion', 'superpotion', 'oran', 'razz'] },
-    { id: 'evo', label: 'Evolution', icon: 'moonStone', keys: ['fireStone', 'waterStone', 'thunderStone', 'leafStone', 'moonStone', 'speciesCandy'] },
+    { id: 'evo', label: 'Evolution', icon: 'moonStone', keys: ['fireStone', 'waterStone', 'thunderStone', 'leafStone', 'moonStone'] },
     { id: 'gear', label: 'Held Items', icon: 'leftovers', keys: ['leftovers', 'charcoal', 'mysticWater', 'miracleSeed', 'magnet', 'focusBand'] },
     { id: 'tms', label: 'TMs', icon: 'tm', keys: null },
     { id: 'key', label: 'Key Items', icon: 'townMap', keys: ['townMap', 'runningShoes', 'incubator'] }
@@ -22,7 +22,6 @@
   }
   function count(k) {
     const i = inv();
-    if (k === 'speciesCandy') { const s = C().loadSave() || {}; return Object.values(s.speciesCandy || {}).reduce((a, b) => a + b, 0); }
     if (['townMap', 'runningShoes', 'incubator'].includes(k)) return 1;
     return i[k] || 0;
   }
@@ -70,8 +69,7 @@
     if (pocket === 'balls') actions = PA().getSelectedBall() === k ? '<span class="bg-note">Thrown first when you catch</span>' : '<button class="fx-btn primary" data-act="equip-ball">Use this ball first</button>';
     else if (HEAL[k]) actions = `<button class="fx-btn primary" data-act="heal">Use on a team member</button>`;
     else if (k === 'razz') actions = '<span class="bg-note">Feed it in battle from BAG to make catching easier</span>';
-    else if (pocket === 'evo' && k !== 'speciesCandy') actions = `<button class="fx-btn primary" data-act="stone">Use on a team member</button>`;
-    else if (k === 'speciesCandy') actions = '<span class="bg-note">Spend candy to evolve from the Storage screen</span>';
+    else if (pocket === 'evo') actions = `<button class="fx-btn primary" data-act="stone">Use on a team member</button>`;
     else if (pocket === 'gear') actions = save.equippedGear === k ? `<span class="bg-note">Held by ${K().esc(lead.name)}</span>` : `<button class="fx-btn primary" data-act="equip-gear">Give to ${K().esc(lead.name)}</button>`;
     else if (pocket === 'tms') actions = '<span class="bg-note">Already taught. Buy again at the Poké Mart to teach another Pokémon.</span>';
     else if (k === 'townMap') actions = '<button class="fx-btn" data-act="map">Open the Kanto map</button>';
@@ -100,8 +98,8 @@
     if (a === 'equip-gear') { const s = C().loadSave() || {}; s.equippedGear = k; C().writeSave(s); K().sfx.buy(); C().showToast(`${PA().getPlayerMon().name} is holding ${def(k).name}`); render(); }
     if (a === 'map') { sc.close(); setTimeout(() => { const b = document.getElementById('btn-open-kanto-map'); if (b) b.click(); }, 300); }
     if (a === 'heal') {
-      teamSheet(`Use ${def(k).name}`, `Restores ${HEAL[k]} HP`, m => m.hp >= m.maxHp ? { ok: false, note: 'Full HP' } : m.hp <= 0 && k === 'oran' ? { ok: true } : { ok: true }, m => {
-        const healed = PA().healMon(m.uid, HEAL[k]);
+      teamSheet(`Use ${def(k).name}`, ({ potion: 'Restores 40% of max HP', superpotion: 'Restores 75% of max HP', oran: 'Restores 25% of max HP' })[k], m => m.hp >= m.maxHp ? { ok: false, note: 'Full HP' } : m.hp <= 0 && k === 'oran' ? { ok: true } : { ok: true }, m => {
+        const healed = PA().healMon(m.uid, PA().healAmountFor ? PA().healAmountFor(k, m.maxHp) : HEAL[k]);
         if (healed <= 0) return;
         const i = inv(); i[k] = Math.max(0, (i[k] || 0) - 1); K().persistInventory();
         K().sfx.buy(); C().showToast(`${m.name} recovered ${healed} HP!`);

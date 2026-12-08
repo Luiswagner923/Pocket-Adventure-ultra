@@ -793,38 +793,28 @@
       btnSetBoth.textContent = (inSanc && isComp) ? '✓ Sanctuary & Companion' : '✨ Set as Both';
       btnSetBoth.disabled = inSanc && isComp;
 
-      // Candy & Evolution Check
+      // Evolution info (v25.9: no candy — level and stones only)
       const candyTxt = document.getElementById('roster-candy-txt');
       const btnEvolve = document.getElementById('btn-roster-evolve');
-      const candy = window.__PA.getCandyCount(mon.id);
-      const line = EVO_LINES.find(l => l.some(n => n.id === mon.id));
-      const curIdx = line ? line.findIndex(n => n.id === mon.id) : -1;
-      const nextEvo = (line && curIdx >= 0 && curIdx < line.length - 1) ? line[curIdx + 1] : null;
-      const isBug = window.__PA.getSpeciesTypes(mon.id).includes('Bug');
-      const isStone = nextEvo && nextEvo.req && nextEvo.req.includes('Stone');
-      const reqCandy = !nextEvo ? 0 : (isStone ? 20 : (isBug ? (curIdx === 0 ? 5 : 15) : (curIdx === 0 ? 10 : 25)));
-      if (candyTxt) candyTxt.textContent = nextEvo ? `🍬 ${candy} / ${reqCandy} Candy` : `🍬 ${candy} Candy (Max Stage)`;
+      const evos = window.__EVOS ? window.__EVOS.next(mon.id) : [];
+      const lvEvo = evos.find(e => e.lv);
+      const stoneEvos = evos.filter(e => e.stone);
+      const spName = id => (window.__PA.SPECIES_DB[id] || {}).name || '';
+      if (candyTxt) {
+        candyTxt.textContent = lvEvo ? `Evolves into ${spName(lvEvo.to)} at Lv. ${lvEvo.lv}`
+          : stoneEvos.length ? `Evolves with a ${stoneEvos.map(e => window.__EVOS.STONE_NAMES[e.stone]).join(' / ')} (Bag)`
+          : 'Final stage';
+      }
       if (btnEvolve) {
-        if (nextEvo) {
-          btnEvolve.classList.remove('hidden');
-          btnEvolve.disabled = candy < reqCandy;
-          const nextName = (window.__PA.SPECIES_DB[nextEvo.id] || {}).name || 'Next';
-          btnEvolve.textContent = candy >= reqCandy ? `✨ Evolve → ${nextName}` : `Need ${reqCandy} 🍬`;
+        const ready = lvEvo && (mon.lv || 1) >= lvEvo.lv;
+        btnEvolve.classList.toggle('hidden', !ready);
+        btnEvolve.disabled = !ready;
+        if (ready) {
+          btnEvolve.textContent = `✨ Evolve → ${spName(lvEvo.to)}`;
           btnEvolve.onclick = () => {
-            if (window.__PA.getCandyCount(mon.id) < reqCandy) return;
-            const sv = loadSave() || {};
-            if (!sv.speciesCandy) sv.speciesCandy = {};
-            sv.speciesCandy[mon.id] = Math.max(0, (sv.speciesCandy[mon.id] || 0) - reqCandy);
-            const nextSp = window.__PA.SPECIES_DB[nextEvo.id];
-            if (!nextSp) return;
-            writeSave(sv);
             rosterModal.classList.add('hidden');
-            window.__evolveMon(mon.uid, nextEvo.id, {
-              onDecline: () => { const s2 = loadSave() || {}; s2.speciesCandy = s2.speciesCandy || {}; s2.speciesCandy[mon.id] = (s2.speciesCandy[mon.id] || 0) + reqCandy; writeSave(s2); showToast('Candy refunded.'); }
-            }).then(() => { if (window.__PA.syncPartnerFromSave) window.__PA.syncPartnerFromSave(); renderRosterModal(); renderSanctuaryUI(); });
+            window.__evolveMon(mon.uid, lvEvo.to, {}).then(() => { if (window.__PA.syncPartnerFromSave) window.__PA.syncPartnerFromSave(); renderRosterModal(); renderSanctuaryUI(); });
           };
-        } else {
-          btnEvolve.classList.add('hidden');
         }
       }
     }
@@ -1042,9 +1032,8 @@
       dexSpotImg.classList.toggle('is-silhouette', !isCaught);
 
       dexSpotName.textContent = isCaught ? `${sp.name}${info.hasShiny ? ' ✨' : ''}` : '??? (Undiscovered)';
-      const candyQty = window.__PA.getCandyCount(id);
       dexSpotStatus.innerHTML = isCaught
-        ? `${window.__PA.pokeballSvg(info.hasShiny ? 'shiny' : 'poke', true)} ×${info.count}<span class="dex-candy-pill">🍬 ${candyQty}</span>`
+        ? `${window.__PA.pokeballSvg(info.hasShiny ? 'shiny' : 'poke', true)} ×${info.count}`
         : `${window.__PA.pokeballSvg('unseen', true)} UNSEEN`;
       dexSpotStatus.classList.toggle('is-unseen', !isCaught);
       dexSpotTypes.innerHTML = isCaught ? renderTypePills(id) : '<span class="wb-type-pill" style="background:#334155;">Unknown</span>';

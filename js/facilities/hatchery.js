@@ -11,9 +11,9 @@
 
   const EGG_POOL = {
     meadow:  { label: 'Meadow Egg',  base: '#bbf7d0', spot: '#16a34a', glow: '#4ade80', req: 100, species: [1, 10, 13, 16, 43, 46, 69, 102, 114, 123, 127] },
-    ember:   { label: 'Ember Egg',   base: '#fed7aa', spot: '#ea580c', glow: '#f97316', req: 100, species: [4, 37, 58, 77, 126, 136, 74, 95, 104] },
-    tide:    { label: 'Tide Egg',    base: '#bae6fd', spot: '#0284c7', glow: '#38bdf8', req: 100, species: [7, 54, 60, 72, 79, 86, 90, 98, 116, 120, 129, 131, 134] },
-    spark:   { label: 'Spark Egg',   base: '#fef08a', spot: '#ca8a04', glow: '#facc15', req: 100, species: [25, 81, 100, 125, 135, 133, 52, 39] },
+    ember:   { label: 'Ember Egg',   base: '#fed7aa', spot: '#ea580c', glow: '#f97316', req: 100, species: [4, 37, 58, 77, 126, 74, 95, 104] },
+    tide:    { label: 'Tide Egg',    base: '#bae6fd', spot: '#0284c7', glow: '#38bdf8', req: 100, species: [7, 54, 60, 72, 79, 86, 90, 98, 116, 120, 129, 131] },
+    spark:   { label: 'Spark Egg',   base: '#fef08a', spot: '#ca8a04', glow: '#facc15', req: 100, species: [25, 81, 100, 125, 133, 52, 39] },
     mystery: { label: 'Mystery Egg', base: '#e9d5ff', spot: '#9333ea', glow: '#c084fc', req: 120, species: [133, 147, 131, 143, 142, 137, 113, 35, 63, 92] }
   };
 
@@ -301,7 +301,12 @@
     const egg = current(s); if (!egg || (egg.progress || 0) < (egg.req || 100)) return;
     const pa = PA();
     const pool = EGG_POOL[egg.eggType] || EGG_POOL.meadow;
-    const id = pool.species[Math.floor(Math.random() * pool.species.length)];
+    // safety: an egg only ever hatches a first-stage Pokémon (never an evolution like Jolteon)
+    const evoT = (window.__EVOS && window.__EVOS.table) || {};
+    const evolved = new Set(); Object.values(evoT).forEach(list => list.forEach(e => evolved.add(e.to)));
+    const basePool = pool.species.filter(sid => !evolved.has(sid));
+    const pickFrom = basePool.length ? basePool : pool.species;
+    const id = pickFrom[Math.floor(Math.random() * pickFrom.length)];
     const shiny = Math.random() < 1 / 40;
     const lv = 5;
     const roll = () => 18 + Math.floor(Math.random() * 14);
@@ -357,7 +362,12 @@
     [0, 0.7, 1.4].forEach((d, i) => t(500 + i * 120, d));
     setTimeout(() => { ov.classList.add('flash'); K().sfx.fanfare(); try { C().playCry(mon.id); } catch (_) {} }, 2100);
     setTimeout(() => { ov.classList.add('revealed'); const r = ov.getBoundingClientRect(); K().burst(ov, r.width / 2, r.height * 0.38, [pool.glow, '#fde047', '#fff', '#f472b6'], 28); }, 2350);
-    ov.querySelector('#hx-cine-ok').addEventListener('click', () => { ov.classList.add('out'); setTimeout(() => ov.remove(), 300); render(true); });
+    // close from the button, or from a tap anywhere once the Pokémon is revealed (nothing can block the way out)
+    let closed = false;
+    const close = () => { if (closed) return; closed = true; ov.classList.add('out'); setTimeout(() => ov.remove(), 300); render(true); };
+    ov.querySelector('#hx-cine-ok').addEventListener('click', e => { e.stopPropagation(); close(); });
+    ov.addEventListener('click', () => { if (ov.classList.contains('revealed')) close(); });
+    setTimeout(() => { const b = ov.querySelector('#hx-cine-ok'); if (b) b.focus({ preventScroll: true }); }, 2600);
   }
 
   function wire() {

@@ -69,7 +69,7 @@
     const pa = window.__PA || {};
     const battleOpen = shown('wild-battle-overlay');
     const gymBattle = !!(pa.isGymBattle && pa.isGymBattle());
-    const gymScene = shown('gym-floor-overlay') || shown('gym-cutscene-overlay') || !!document.querySelector('.gs-overlay');
+    const gymScene = shown('gym-floor-overlay') || shown('gym-cutscene-overlay') || !!document.querySelector('.gs-overlay') || !!(pa.inGymArena && pa.inGymArena());
     // Elite Four & Champion challenges have their own song, from the first cutscene until you leave the chamber
     const trial = window.__PA_TRIAL;
     const gymKey = trial && trial.league && (trial.kind === 'elite' || trial.kind === 'champion') ? 'elite4' : 'gym';

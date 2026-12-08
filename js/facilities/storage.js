@@ -9,12 +9,11 @@
   const types = id => (PA().getSpeciesTypes && PA().getSpeciesTypes(id)) || [];
   const typeChip = t => `<span class="st-type" style="background:${(PA().TYPE_COLORS || {})[t] || '#64748b'}">${t}</span>`;
   const dex = id => '#' + String(id).padStart(3, '0');
-  function candyFor(id) { const s = C().loadSave() || {}; return (s.speciesCandy || {})[id] || 0; }
-  function candyEvo(m) {
+  // level evolution info (no candy: a Pokémon evolves once it reaches the level)
+  function levelEvo(m) {
     const E = window.__EVOS; if (!E) return null;
     const e = E.next(m.id).find(x => x.lv);
-    if (!e) return null;
-    return { to: e.to, cost: e.lv <= 20 ? 10 : 25, lv: e.lv };
+    return e ? { to: e.to, lv: e.lv, ready: (m.lv || 1) >= e.lv } : null;
   }
 
   function open(startUid) {
@@ -77,7 +76,7 @@
     const pct = Math.round(m.hp / Math.max(1, m.maxHp) * 100);
     const save = C().loadSave() || {};
     const inSanc = save.sanctuaryResidentUid === m.uid;
-    const ce = candyEvo(m); const candy = candyFor(m.id);
+    const ce = levelEvo(m);
     const stones = window.__EVOS ? window.__EVOS.stonesFor(m.id) : [];
     const sp = pa.SPECIES_DB[m.id] || {};
     return `<aside class="st-detail">
@@ -87,7 +86,7 @@
       <div class="st-hp"><i><em class="${pct <= 25 ? 'low' : pct <= 55 ? 'mid' : ''}" style="width:${pct}%"></em></i><small>${Math.max(0, Math.round(m.hp))} / ${m.maxHp} HP</small></div>
       <div class="st-stats">${STATS.map(([k, l]) => `<div class="st-stat"><span>${l}</span><i><em style="width:${Math.round((st[k] || 0) / maxStat * 100)}%"></em></i><b>${st[k] || '—'}</b><small title="IV">${(m.ivs || {})[k] ?? '—'}</small></div>`).join('')}<p class="st-ivnote">Right column shows IVs (0–31)</p></div>
       <div class="st-moves">${(m.moves || []).map(mv => `<span style="--tc:${(pa.TYPE_COLORS || {})[mv.type] || '#64748b'}"><b>${K().esc(mv.name)}</b><small>${K().esc(mv.type || '')}${mv.power ? ' · ' + mv.power : ''}</small></span>`).join('')}</div>
-      <div class="st-evo">${ce ? `<span>🍬 ${candy} candy · evolves at Lv. ${ce.lv}</span><button class="fx-btn gold" data-act="candy" ${candy >= ce.cost ? '' : 'disabled'}>Evolve now (${ce.cost} candy)</button>` : stones.length ? `<span>Evolves with a ${stones.map(s => window.__EVOS.STONE_NAMES[s]).join(' or ')}: use it from the Bag</span>` : `<span>${sp.name || 'This Pokémon'} doesn't evolve further</span>`}</div>
+      <div class="st-evo">${ce ? (ce.ready ? `<span>Ready to evolve into ${K().esc((pa.SPECIES_DB[ce.to] || {}).name || '')}!</span><button class="fx-btn gold" data-act="evolve">Evolve now</button>` : `<span>Evolves into ${K().esc((pa.SPECIES_DB[ce.to] || {}).name || '')} at Lv. ${ce.lv}</span>`) : stones.length ? `<span>Evolves with a ${stones.map(s => window.__EVOS.STONE_NAMES[s]).join(' or ')}: use it from the Bag</span>` : `<span>${sp.name || 'This Pokémon'} doesn't evolve further</span>`}</div>
       <div class="st-actions">
         ${isLead ? '<button class="fx-btn" disabled>Leading your team</button>' : `<button class="fx-btn primary" data-act="lead">Make lead</button>`}
         ${inParty ? (isLead ? '' : '<button class="fx-btn" data-act="unteam">Send to box</button>') : `<button class="fx-btn" data-act="team" ${party.length >= 6 ? 'disabled' : ''}>${party.length >= 6 ? 'Team full' : 'Add to team'}</button>`}
@@ -110,11 +109,10 @@
       if (pa.releaseMon(m.uid)) { C().showToast(`Bye-bye, ${m.name}! It returned to the wild.`); sel = null; }
       confirmRelease = false;
     }
-    if (a === 'candy') {
-      const ce = candyEvo(m); if (!ce || candyFor(m.id) < ce.cost) return;
-      const s = C().loadSave() || {}; s.speciesCandy = s.speciesCandy || {}; s.speciesCandy[m.id] -= ce.cost; C().writeSave(s);
+    if (a === 'evolve') {
+      const ce = levelEvo(m); if (!ce || !ce.ready) return; // only when the level requirement is met
       sc.close();
-      setTimeout(() => window.__evolveMon(m.uid, ce.to, { onDecline: () => { const s2 = C().loadSave() || {}; s2.speciesCandy[m.id] = (s2.speciesCandy[m.id] || 0) + ce.cost; C().writeSave(s2); C().showToast('Candy refunded.'); } }), 320);
+      setTimeout(() => window.__evolveMon(m.uid, ce.to, {}), 320);
       return;
     }
     render();

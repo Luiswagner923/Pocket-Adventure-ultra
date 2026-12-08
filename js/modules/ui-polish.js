@@ -39,7 +39,7 @@
 
     const upgradeGymBadges = () => {
       document.querySelectorAll('#gym-badge-case .gym-badge-slot').forEach((slot, i) => {
-        if (KANTO_BADGE_SVGS[i] && !slot.querySelector('svg')) {
+        if (KANTO_BADGE_SVGS[i] && !slot.querySelector('svg, .badge-art')) { // v26: the player's badge art wins
           slot.innerHTML = KANTO_BADGE_SVGS[i];
         }
       });
