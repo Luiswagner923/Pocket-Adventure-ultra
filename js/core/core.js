@@ -1029,6 +1029,12 @@
   function exportSaveFile() {
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) { showToast('No save data to export yet'); return; }
+    if (window.PAAndroid && window.PAAndroid.saveFile) { // inside the Android app
+      const d = new Date(), stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const where = window.PAAndroid.saveFile('pocket-adventure-save-' + stamp + '.json', raw);
+      showToast(where === 'downloads' ? '💾 Save backed up to your Downloads folder' : where === 'shared' ? '💾 Choose where to keep your save' : '❌ Could not export the save');
+      return;
+    }
     const blob = new Blob([raw], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);

@@ -7,6 +7,7 @@ and rename them exactly like this:
   battle.mp3      Starts when you encounter a wild Pokemon, plays until the battle ends
   starter.mp3     Choosing your starter and hatching its egg
   gym.mp3         Gym trials, gym battles and the Indigo League
+  evolution.mp3   Plays while a Pokemon evolves
   title.mp3       (optional) Title screen. Without it, the game uses theme.mp3
 
   explore.mp3     (optional) Only if you want Explore to have its own song.

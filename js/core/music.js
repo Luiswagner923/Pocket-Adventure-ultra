@@ -6,6 +6,7 @@
      explore.mp3    optional: Explore only (otherwise sanctuary.mp3 keeps playing)
      battle.mp3     wild encounters: starts on the encounter, plays until the battle ends
      gym.mp3        gym trials, gym battles and the Indigo League (falls back to battle.mp3)
+     evolution.mp3  plays while a Pokémon evolves (without it, the current song keeps playing)
    A missing file is simply skipped. */
 (() => {
   const M = './music/';
@@ -16,7 +17,8 @@
     sanctuary: [M + 'sanctuary.mp3', './sanctuary.mp3'],
     explore: [M + 'explore.mp3', './explore.mp3', '@sanctuary'],
     battle: [M + 'battle.mp3', './battle.mp3'],
-    gym: [M + 'gym.mp3', './gym.mp3', '@battle']
+    gym: [M + 'gym.mp3', './gym.mp3', '@battle'],
+    evolution: [M + 'evolution.mp3', './evolution.mp3']
   };
   const VOL = 0.7, FADE_MS = 700;
   const pool = new Map(), missing = new Set();
@@ -61,6 +63,7 @@
 
   function desiredKey() {
     if (!enabled()) return null;
+    if (document.querySelector('.evo-scene')) return 'evolution';
     const pa = window.__PA || {};
     const battleOpen = shown('wild-battle-overlay');
     const gymBattle = !!(pa.isGymBattle && pa.isGymBattle());
@@ -78,8 +81,9 @@
     if (document.hidden) return;
     const key = desiredKey();
     const src = key ? resolve(key) : null;
+    if (key === 'evolution' && !src) return; // no evolution.mp3: keep the current song playing
     // each new encounter / gym visit starts its track from the top; other tracks resume where they left off
-    const fresh = (key === 'battle' || key === 'gym') && lastKey !== key;
+    const fresh = (key === 'battle' || key === 'gym' || key === 'evolution') && lastKey !== key;
     lastKey = key;
     if (src && src === current) {
       const a = audio(src);

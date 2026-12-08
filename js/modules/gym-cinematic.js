@@ -134,6 +134,10 @@
         const t = setTimeout(() => {
           if (finished) return;
           cutBg.style.backgroundImage = `url('${shot.img}')`;
+          // blurred copy behind the picture fills the screen, so the whole picture fits without being cut off
+          let blur = cutStage.querySelector('.gym-cutscene-blur');
+          if (!blur) { blur = document.createElement('div'); blur.className = 'gym-cutscene-blur'; cutStage.insertBefore(blur, cutBg); }
+          blur.style.backgroundImage = `url('${shot.img}')`;
           cutBg.className = `gym-cutscene-bg ${shot.anim}`;
           if (cutShotTag) cutShotTag.textContent = shot.tag;
           if (cutCaption) cutCaption.textContent = shot.caption;

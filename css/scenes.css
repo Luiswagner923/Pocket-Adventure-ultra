@@ -135,3 +135,13 @@ html.pa-lite #sanctuary-screen .sl-leaves i:nth-child(n+4) { display: none; }
 html.pa-lite #sanctuary-screen .sl-fg { filter: none; }
 /* glass panels lose their blur, so make them a little more solid */
 html.pa-lite .sanc-status-card, html.pa-lite .sanc-speech, html.pa-lite .sanc-companion-banner, html.pa-lite .sanc-gift, html.pa-lite .fx-scene .fx-panel { background-color: rgba(8, 18, 16, .82) !important; }
+
+/* =================== Whole-picture intro + cutscenes (v25.6) =================== */
+#intro-ambient { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; filter: blur(14px) saturate(1.2); transform: scale(1.15); }
+html.pa-lite #intro-ambient { filter: none; }
+.gym-cutscene-blur { position: absolute; inset: -8%; background-size: cover; background-position: center; filter: blur(22px) brightness(.5) saturate(1.2); transition: background-image .3s; }
+.gym-cutscene-stage .gym-cutscene-bg { inset: 0; background-size: contain; background-repeat: no-repeat; }
+@keyframes gymPanIn { 0% { transform: scale(1) translateX(-1%); } 100% { transform: scale(1.04) translateX(1%); } }
+@keyframes gymImpactZoom { 0% { transform: scale(1.08); } 20% { transform: scale(1); } 100% { transform: scale(1.03); } }
+@keyframes gymBossRise { 0% { transform: scale(1.04) translateY(2%); } 100% { transform: scale(1) translateY(0); } }
+.gym-cutscene-video { object-fit: contain; }

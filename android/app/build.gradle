@@ -15,14 +15,29 @@ android {
         versionName "25." + (System.getenv('GITHUB_RUN_NUMBER') ?: '0')
     }
 
+    // One permanent signing key, so every new build installs over the old app and keeps your save.
+    // (Keep this repository private: the key lives in it.)
+    signingConfigs {
+        permanent {
+            storeFile file('pocket-adventure.keystore')
+            storePassword 'iOEMTLlCd9kgeeXOfZKh'
+            keyAlias 'pocketadventure'
+            keyPassword 'iOEMTLlCd9kgeeXOfZKh'
+        }
+    }
+
     buildTypes {
-        debug { minifyEnabled false }
+        debug {
+            minifyEnabled false
+            signingConfig signingConfigs.permanent
+        }
     }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+
 }
 
 dependencies {
