@@ -41,6 +41,8 @@
   <canvas id="fallback-canvas"></canvas>
   <video id="intro-video" class="bg-video visible" src="./media/intro.mp4" playsinline webkit-playsinline muted autoplay preload="auto"></video>
   <video id="loop-video" class="bg-video hidden" src="./media/loop.webm" playsinline webkit-playsinline muted loop preload="auto"></video>
+  <script>/* phones (upright screens) get the vertical intro + its title-screen loop; wide screens keep the widescreen intro */
+  (function(){try{if(window.innerHeight>window.innerWidth*1.15){var i=document.getElementById('intro-video'),l=document.getElementById('loop-video');window.__INTRO_PORTRAIT=true;window.__INTRO_HANDOFF=9.78;i.src='./media/intro-portrait.mp4';l.src='./media/loop-portrait.mp4';}}catch(e){}})();</script>
   <div id="video-vignette" class="video-vignette"></div>
 
   <div class="top-bar">

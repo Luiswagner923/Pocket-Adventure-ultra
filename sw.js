@@ -2,7 +2,7 @@
 // - App shell (html/js/css) is network-first with cache fallback, so updates arrive immediately.
 // - Art (local images + PokeAPI sprites) is cache-first in a separate cache that survives app updates.
 // - The page can ask us to pre-cache a list of sprite URLs (all 151 battle sprites) in the background.
-const VERSION = 'pa-v25-6';
+const VERSION = 'pa-v25-7';
 const ART = 'pa-art-v1';
 const ART_LIMIT = 1400; // max cached art entries
 const SHELL = [

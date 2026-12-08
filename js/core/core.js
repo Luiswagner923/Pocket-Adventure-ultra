@@ -607,7 +607,7 @@
 
   function monitorHandoff() {
     if (!videoFailed && !inLoopMode && startScreen.classList.contains('active') && !introVideo.paused) {
-      if (introVideo.currentTime >= HANDOFF_TIME) {
+      if (introVideo.currentTime >= (window.__INTRO_HANDOFF || HANDOFF_TIME)) {
         enterSeamlessLoop();
       }
     }

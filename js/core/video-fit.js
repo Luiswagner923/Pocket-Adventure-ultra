@@ -7,6 +7,7 @@
   const vids = ['intro-video', 'loop-video'].map(id => document.getElementById(id)).filter(Boolean);
   if (!screen || !vids.length) return;
   const lite = document.documentElement.classList.contains('pa-lite');
+  const ZOOM = 0.6;
 
   // ambient fill behind the video
   const amb = document.createElement('canvas');
@@ -17,14 +18,24 @@
   function fit(v) {
     if (!v.videoWidth || !v.videoHeight) return;
     const W = window.innerWidth, H = window.innerHeight;
-    const s = Math.min(W / v.videoWidth, H / v.videoHeight);   // whole frame visible
+    // zoom: 0 = whole frame visible, 1 = fill the whole screen; in between = partly zoomed
+    const zoom = typeof window.__INTRO_ZOOM === 'number' ? window.__INTRO_ZOOM : (window.__INTRO_PORTRAIT ? 0.55 : ZOOM);
+    const sIn = Math.min(W / v.videoWidth, H / v.videoHeight), sOut = Math.max(W / v.videoWidth, H / v.videoHeight);
+    const s = sIn * Math.pow(sOut / sIn, zoom);
     const w = Math.round(v.videoWidth * s), h = Math.round(v.videoHeight * s);
     const st = v.style;
     st.position = 'absolute'; st.inset = 'auto'; st.maxWidth = 'none'; st.maxHeight = 'none'; st.objectFit = 'fill'; st.background = 'transparent';
     st.width = w + 'px'; st.height = h + 'px';
     st.left = Math.round((W - w) / 2) + 'px'; st.top = Math.round((H - h) / 2) + 'px';
+    // fade the picture's edges into the soft glow, so it never looks like a box
+    const bandY = (H - h) / 2, bandX = (W - w) / 2;
+    let mask = 'none';
+    if (bandY > 2) { const f = Math.min(80, Math.round(bandY * 1.4)); mask = `linear-gradient(to bottom, transparent 0, #000 ${f}px, #000 calc(100% - ${f}px), transparent 100%)`; }
+    else if (bandX > 2) { const f = Math.min(80, Math.round(bandX * 1.4)); mask = `linear-gradient(to right, transparent 0, #000 ${f}px, #000 calc(100% - ${f}px), transparent 100%)`; }
+    st.webkitMaskImage = mask; st.maskImage = mask;
   }
   const fitAll = () => vids.forEach(fit);
+  window.__fitIntroVideo = fitAll;
   vids.forEach(v => { v.addEventListener('loadedmetadata', () => fit(v)); v.addEventListener('playing', () => fit(v)); });
   window.addEventListener('resize', fitAll);
   window.addEventListener('orientationchange', () => setTimeout(fitAll, 250));
