@@ -179,3 +179,8 @@
 
 .bx-party.forced { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 400px) { .bx-party.forced { grid-template-columns: repeat(2, 1fr); } }
+/* v25.8 legendary hunts */
+#wild-battle-overlay.is-legend #wb-enemy-hud { border-left-color: #a78bfa; box-shadow: 0 0 0 1px rgba(167,139,250,.7), 0 0 24px rgba(167,139,250,.45); }
+#wild-battle-overlay.is-legend #wb-enemy-hud .wb-hud-head::after { content: '🌟 LEGENDARY'; background: linear-gradient(#e9d5ff, #a78bfa); }
+#wild-battle-overlay.is-legend #wb-enemy-hp-fill { background: linear-gradient(90deg, #a78bfa, #ec4899); }
+#wild-battle-overlay.is-legend .wb-enemy-stage .wb-sprite { filter: drop-shadow(0 0 14px rgba(196,181,253,.9)) drop-shadow(0 6px 6px rgba(0,0,0,.35)); }

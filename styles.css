@@ -7950,3 +7950,9 @@ body.reduce-motion .wb-move-banner, body.reduce-motion .wb-result-banner { anima
 #alpha-confirm .ac-no { background: rgba(255,255,255,.12); color: #fff; }
 #alpha-confirm .ac-yes { background: linear-gradient(#f87171, #dc2626); color: #fff; box-shadow: 0 4px 0 #7f1d1d, 0 10px 24px rgba(220,38,38,.4); }
 .kmap-alpha-pill { margin-left: 4px; font-size: 10px; font-weight: 800; color: #fde68a; background: rgba(245,158,11,.18); border-radius: 999px; padding: 2px 7px; }
+/* v25.8 shiny Pokémon glow pulses so they stand out from across the route */
+.overworld-mon-actor.is-shiny { animation: shinyPulse 1.6s ease-in-out infinite; }
+@keyframes shinyPulse { 0%, 100% { filter: drop-shadow(0 0 8px rgba(253,224,71,.75)) drop-shadow(0 4px 6px rgba(0,0,0,.42)); } 50% { filter: drop-shadow(0 0 18px rgba(253,224,71,1)) drop-shadow(0 4px 6px rgba(0,0,0,.42)); } }
+.ow-alpha.is-legend img { filter: drop-shadow(0 0 14px rgba(196,181,253,.95)) drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+#alpha-confirm .ac-card.legend { border-color: rgba(196,181,253,.7); box-shadow: 0 0 40px rgba(167,139,250,.45), 0 20px 50px rgba(0,0,0,.5); }
+.kmap-alpha-pill.legend { background: linear-gradient(#ede9fe, #a78bfa); color: #2e1065; }

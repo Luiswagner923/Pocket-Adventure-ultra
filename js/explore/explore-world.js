@@ -116,8 +116,10 @@
     mapPills(rid) {
       const s = C().loadSave() || {};
       const a = (s.alphas || {})[rid];
-      return `<span class="kmap-pct-pill">${pctFor(rid, s)}% explored</span>${a && a.wins ? `<span class="kmap-alpha-pill" title="Alpha defeated ${a.wins}×">👑${a.caught ? ' caught' : ''}</span>` : ''}`;
+      const lg = PA().legendStatus ? PA().legendStatus().find(l => l.rid === rid && l.unlocked && !l.caught) : null;
+      return `<span class="kmap-pct-pill">${pctFor(rid, s)}% explored</span>${lg ? `<span class="kmap-alpha-pill legend" title="A legendary Pokémon is here">🌟 ${lg.name}</span>` : ''}${a && a.wins ? `<span class="kmap-alpha-pill" title="Alpha defeated ${a.wins}×">👑${a.caught ? ' caught' : ''}</span>` : ''}`;
     },
+    pct(rid) { return pctFor(rid); },
     onAlphaDone(rid) { miniDirty = 0; setTimeout(() => checkCompletion(rid), 3000); },
     _api: () => lastApi,
     _features: () => (lastApi ? features(lastApi) : []),
@@ -138,8 +140,8 @@
       const boss = bossNear(pm);
       if (boss) {
         const info = PA().alphaInfo(lastApi.ACTIVE_ROUTE_ID);
-        if (info && info.ready) return { icon: '👑', label: 'ALPHA', hint: `The Alpha ${info.name} (Lv. ${info.lv}) is resting here… Tap to challenge it.` };
-        if (info) return { icon: '⏳', label: 'SCAN', hint: `The Alpha ${info.name} has left its nest. It returns in about ${info.returnsInMin} min.` };
+        if (info && info.ready) return info.legendary ? { icon: '🌟', label: 'LEGEND', hint: `The legendary ${info.name} (Lv. ${info.lv}) is here… Tap to approach it.` } : { icon: '👑', label: 'ALPHA', hint: `The Alpha ${info.name} (Lv. ${info.lv}) is resting here… Tap to challenge it.` };
+        if (info) return { icon: '⏳', label: 'SCAN', hint: `${info.legendary ? 'The legendary' : 'The Alpha'} ${info.name} has left. It returns in about ${info.returnsInMin} min.` };
       }
       const f = nearFeature(pm, 48);
       if (!f) return null;
@@ -170,7 +172,8 @@
     const ready = party.filter(m => m.hp > 0).length;
     const d = document.createElement('div');
     d.id = 'alpha-confirm';
-    d.innerHTML = `<div class="ac-card"><div class="ac-crown">👑</div><small>A powerful presence stirs…</small><h3>Alpha ${info.name} <span>Lv. ${info.lv}</span></h3>
+    d.innerHTML = info.legendary ? `<div class="ac-card legend"><div class="ac-crown">🌟</div><small>A legendary Pokémon is here…</small><h3>${info.name} <span>Lv. ${info.lv}</span></h3>
+      <ul><li>Extremely powerful: it can power up and enrage like an Alpha</li><li>Very hard to catch: bring Ultra Balls (or a Master Ball)</li><li>If it faints, it flees and returns in about 20 minutes</li><li>Catch it and it's yours forever</li></ul>` : `<div class="ac-card"><div class="ac-crown">👑</div><small>A powerful presence stirs…</small><h3>Alpha ${info.name} <span>Lv. ${info.lv}</span></h3>
       <ul><li>Double HP, and much tougher than normal</li><li>Enrages at half health</li><li>Telegraphs full-power attacks: heal, switch or brace</li><li>Rare rewards, and you can try to catch it</li></ul>
       <p class="ac-team">Your team: <b>${ready}</b> of ${party.length} ready to fight</p>
       <div class="ac-btns"><button type="button" class="ac-no">Not now</button><button type="button" class="ac-yes">Challenge!</button></div></div>`;
@@ -192,14 +195,14 @@
   function digVisible(f) { return groundPartner() || performance.now() < revealUntil; }
   function hiddenFound(f) { const s = C().loadSave() || {}; return prog(s, lastApi.ACTIVE_ROUTE_ID).hidden.includes(f.i); }
   function pickBerry(f) {
-    const s = C().loadSave() || {}; s.berryPicks = s.berryPicks || {}; s.berryPicks[key(f)] = today(); C().writeSave(s);
+    const s = C().loadSave() || {}; s.berryPicks = s.berryPicks || {}; s.berryPicks[key(f)] = today(); s.totalBerries = (s.totalBerries || 0) + 1; C().writeSave(s);
     const r = Math.random() < 0.7 ? { oran: 2 + Math.floor(Math.random() * 2) } : { razz: 1 + Math.floor(Math.random() * 2) };
     grant(r, `🫐 Picked ${rewardText(r)}! The bush will regrow tomorrow.`);
     burst(f.x, f.y - 10, ['#3b82f6', '#ef4444', '#22c55e'], 14);
     C().playTone(700, 0.06, 'triangle', 0.08, 0); C().playTone(980, 0.1, 'triangle', 0.08, 0.06);
   }
   function dig(f) {
-    const s = C().loadSave() || {}; s.digPicks = s.digPicks || {}; s.digPicks[key(f)] = today(); C().writeSave(s);
+    const s = C().loadSave() || {}; s.digPicks = s.digPicks || {}; s.digPicks[key(f)] = today(); s.totalDigs = (s.totalDigs || 0) + 1; C().writeSave(s);
     const pool = [{ coins: 180 }, { greatball: 2 }, { superpotion: 1 }, { fireStone: 1 }, { waterStone: 1 }, { thunderStone: 1 }, { leafStone: 1 }, { ultraball: 1 }];
     const r = Object.assign({}, pool[Math.floor(Math.random() * pool.length)]);
     if (groundPartner()) Object.keys(r).forEach(k => { r[k] *= 2; });
@@ -467,7 +470,7 @@
     if (!alphaEl) return;
     if (!b || !info || !info.ready || api.inBattle) { alphaEl.style.display = 'none'; return; }
     const k = api.ACTIVE_ROUTE_ID + ':' + info.id;
-    if (alphaKey !== k) { alphaKey = k; const img = alphaEl.querySelector('img'); if (PA().setAnimatedSpriteSrc) PA().setAnimatedSpriteSrc(img, info.id, false); alphaEl.title = `Alpha ${info.name}`; }
+    if (alphaKey !== k) { alphaKey = k; const img = alphaEl.querySelector('img'); if (PA().setAnimatedSpriteSrc) PA().setAnimatedSpriteSrc(img, info.id, false); alphaEl.title = `${info.legendary ? 'Legendary' : 'Alpha'} ${info.name}`; alphaEl.querySelector('.ow-alpha-crown').textContent = info.legendary ? '🌟' : '👑'; alphaEl.classList.toggle('is-legend', !!info.legendary); }
     const [sx, sy] = toScreen(api, b.x, b.y);
     if (sx < -200 || sx > api.viewW + 200 || sy < -200 || sy > api.viewH + 260) { alphaEl.style.display = 'none'; return; }
     alphaEl.style.display = 'block';
@@ -507,7 +510,7 @@
     api.itemSpawns.forEach(it => { mctx.fillStyle = '#fde68a'; mctx.fillRect(it.x * sx - 1, it.y * sy - 1, 2, 2); });
     const bf = features(api).find(f => f.kind === 'boss'); const ai = PA().alphaInfo && PA().alphaInfo(api.ACTIVE_ROUTE_ID);
     if (bf && ai && ai.ready) { mctx.font = '10px system-ui'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.fillText('👑', bf.x * sx, bf.y * sy); }
-    api.wildSpawns.forEach(wm => { if (wm.hidden) return; mctx.fillStyle = wm.isShiny ? '#fde047' : wm.mode === 'sleep' ? '#a5b4fc' : '#f87171'; mctx.beginPath(); mctx.arc(wm.x * sx, wm.y * sy, 2.4, 0, 7); mctx.fill(); });
+    api.wildSpawns.forEach(wm => { if (wm.hidden) return; mctx.fillStyle = wm.isShiny ? '#fde047' : wm.mode === 'sleep' ? '#a5b4fc' : '#f87171'; mctx.beginPath(); mctx.arc(wm.x * sx, wm.y * sy, wm.isShiny ? 4.2 : 2.4, 0, 7); mctx.fill(); if (wm.isShiny) { mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.2; mctx.stroke(); } });
     const pm = api.playerMon;
     mctx.fillStyle = '#fff'; mctx.strokeStyle = '#0f172a'; mctx.lineWidth = 1.5; mctx.beginPath(); mctx.arc(pm.x * sx, pm.y * sy, 3.4, 0, 7); mctx.fill(); mctx.stroke();
     const vw = api.viewW / api.effZoom, vh = api.viewH / api.effZoom;

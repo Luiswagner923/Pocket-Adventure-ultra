@@ -443,6 +443,7 @@
       } catch (e) { console.warn('gym vs scene failed', e); if (onDone) onDone(); }
     }
     window.__showGymVs = showGymVs;
+    window.__gymBackdropUrl = gymBackdropUrl;
 
     function showBadgeAward(gym, firstClear, onDone) {
       try {
@@ -484,7 +485,10 @@
         const lockWhy = leagueLockReason(gym);
         if (lockWhy) { showToast('🔒 ' + lockWhy); return; }
         gymModal.classList.add('hidden');
-        if (gym.league) {
+        if (gym.league && (gym.kind === 'elite' || gym.kind === 'champion') && window.__startGymCinematicWalkthrough) {
+          // Elite Four & Champion: story cutscene, then walk the chamber and face each Guardian (like the gyms)
+          window.__startGymCinematicWalkthrough(Object.assign({}, gym, { team: resolveLeagueTeam(gym) }));
+        } else if (gym.league) {
           const g2 = Object.assign({}, gym, { team: resolveLeagueTeam(gym) });
           const ace = g2.team[g2.team.length - 1];
           window.__showGymVs(g2, ace, () => window.__PA.startGymBattle(g2));

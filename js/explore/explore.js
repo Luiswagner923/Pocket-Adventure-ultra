@@ -157,8 +157,15 @@
     const WORLD_H = 1195;
     const MAX_DPR = 2;
 
-    // Balanced Shiny Rate: 1 in 128 (~0.78%) — rare enough to feel special, still huntable
-    const SHINY_RATE = 1 / 64;
+    // Shiny odds (v25.8): 1 in 40, and a catch streak of the same species raises it up to 1 in 15.
+    const SHINY_RATE = 1 / 40;
+    const SHINY_STREAK_BEST = 1 / 15;
+    function shinyStreak() { const st = (loadSave() || {}).shinyStreak; return st && st.id ? st : null; }
+    function shinyChanceFor(id) {
+      const st = shinyStreak();
+      if (st && st.id === id) return SHINY_RATE + (SHINY_STREAK_BEST - SHINY_RATE) * Math.min(10, st.n || 0) / 10;
+      return SHINY_RATE;
+    }
 
     // v25.2 Living wild Pokémon: each species has a temperament that decides how it reacts to you.
     const TEMPERAMENT = (() => {
@@ -471,23 +478,23 @@
       route7:  { num: 7,  name: 'Route 7',  connection: 'Celadon → Saffron',       biome: 'Autumn Crossroads',  lvRange: 'Lv. 15–20', tint: 'rgba(217, 119, 6, 0.16)',   prevRoute: 'route6',  nextRoute: 'route8',  rareRate: 0.04, rareBonus: { id: 137, minLv: 17, maxLv: 20, isRareBonus: true }, standard: [{ id: 58, minLv: 15, maxLv: 19, weight: 30 }, { id: 37, minLv: 15, maxLv: 19, weight: 30 }, { id: 52, minLv: 16, maxLv: 20, weight: 20 }, { id: 16, minLv: 15, maxLv: 18, weight: 20 }] },
       route8:  { num: 8,  name: 'Route 8',  connection: 'Lavender → Saffron',      biome: 'Dusk Meadow',        lvRange: 'Lv. 16–20', tint: 'rgba(88, 28, 135, 0.22)',   prevRoute: 'route7',  nextRoute: 'route9',  rareRate: 0.04, rareBonus: { id: 64,  minLv: 18, maxLv: 20, isRareBonus: true }, standard: [{ id: 58, minLv: 16, maxLv: 20, weight: 25 }, { id: 37, minLv: 16, maxLv: 20, weight: 25 }, { id: 23, minLv: 16, maxLv: 19, weight: 25 }, { id: 27, minLv: 16, maxLv: 19, weight: 25 }] },
       route9:  { num: 9,  name: 'Route 9',  connection: 'Cerulean → Rock Tunnel',  biome: 'Craggy Ridge',       lvRange: 'Lv. 13–18', tint: 'rgba(120, 53, 15, 0.18)',   prevRoute: 'route8',  nextRoute: 'route10', rareRate: 0.04, rareBonus: { id: 33,  minLv: 16, maxLv: 18, isRareBonus: true }, standard: [{ id: 21, minLv: 13, maxLv: 17, weight: 30 }, { id: 23, minLv: 13, maxLv: 17, weight: 25 }, { id: 27, minLv: 13, maxLv: 18, weight: 25 }, { id: 19, minLv: 14, maxLv: 17, weight: 20 }] },
-      route10: { num: 10, name: 'Route 10', connection: 'Rock Tunnel → Lavender',  biome: 'Power Plant Cliffs', lvRange: 'Lv. 14–19', tint: 'rgba(202, 138, 4, 0.18)',   prevRoute: 'route9',  nextRoute: 'route11', rareRate: 0.04, rareBonus: { id: 125, minLv: 17, maxLv: 19, isRareBonus: true }, standard: [{ id: 100, minLv: 14, maxLv: 18, weight: 35 }, { id: 81, minLv: 14, maxLv: 18, weight: 30 }, { id: 21, minLv: 14, maxLv: 17, weight: 20 }, { id: 23, minLv: 14, maxLv: 18, weight: 15 }] },
-      route11: { num: 11, name: 'Route 11', connection: 'Vermilion → Route 12',    biome: 'Golden Grasslands',  lvRange: 'Lv. 12–17', tint: 'rgba(234, 179, 8, 0.14)',   prevRoute: 'route10', nextRoute: 'route12', rareRate: 0.04, rareBonus: { id: 122, minLv: 15, maxLv: 17, isRareBonus: true }, standard: [{ id: 96, minLv: 12, maxLv: 16, weight: 35 }, { id: 23, minLv: 12, maxLv: 16, weight: 25 }, { id: 27, minLv: 12, maxLv: 16, weight: 20 }, { id: 21, minLv: 13, maxLv: 17, weight: 20 }] },
-      route12: { num: 12, name: 'Route 12', connection: 'Lavender → Silence Br.',  biome: 'Fishing Boardwalk',  lvRange: 'Lv. 22–26', tint: 'rgba(2, 132, 199, 0.18)',   prevRoute: 'route11', nextRoute: 'route13', rareRate: 0.04, rareBonus: { id: 143, minLv: 25, maxLv: 26, isRareBonus: true }, standard: [{ id: 43, minLv: 22, maxLv: 25, weight: 30 }, { id: 69, minLv: 22, maxLv: 25, weight: 30 }, { id: 48, minLv: 23, maxLv: 26, weight: 25 }, { id: 16, minLv: 22, maxLv: 25, weight: 15 }] },
+      route10: { num: 10, name: 'Route 10', connection: 'Rock Tunnel → Lavender',  biome: 'Power Plant Cliffs', lvRange: 'Lv. 14–19', tint: 'rgba(202, 138, 4, 0.18)',   prevRoute: 'route9',  nextRoute: 'route11', rareRate: 0.04, rareBonus: { id: 125, minLv: 17, maxLv: 19, isRareBonus: true }, standard: [{ id: 100, minLv: 14, maxLv: 18, weight: 35 }, { id: 81, minLv: 14, maxLv: 18, weight: 30 }, { id: 21, minLv: 14, maxLv: 17, weight: 20 }, { id: 23, minLv: 14, maxLv: 18, weight: 15 }, { id: 66, minLv: 15, maxLv: 19, weight: 10 }] },
+      route11: { num: 11, name: 'Route 11', connection: 'Vermilion → Route 12',    biome: 'Golden Grasslands',  lvRange: 'Lv. 12–17', tint: 'rgba(234, 179, 8, 0.14)',   prevRoute: 'route10', nextRoute: 'route12', rareRate: 0.04, rareBonus: { id: 122, minLv: 15, maxLv: 17, isRareBonus: true }, standard: [{ id: 96, minLv: 12, maxLv: 16, weight: 35 }, { id: 23, minLv: 12, maxLv: 16, weight: 25 }, { id: 27, minLv: 12, maxLv: 16, weight: 20 }, { id: 21, minLv: 13, maxLv: 17, weight: 20 }, { id: 50, minLv: 12, maxLv: 16, weight: 12 }] },
+      route12: { num: 12, name: 'Route 12', connection: 'Lavender → Silence Br.',  biome: 'Fishing Boardwalk',  lvRange: 'Lv. 22–26', tint: 'rgba(2, 132, 199, 0.18)',   prevRoute: 'route11', nextRoute: 'route13', rareRate: 0.04, rareBonus: { id: 143, minLv: 25, maxLv: 26, isRareBonus: true }, standard: [{ id: 43, minLv: 22, maxLv: 25, weight: 30 }, { id: 69, minLv: 22, maxLv: 25, weight: 30 }, { id: 48, minLv: 23, maxLv: 26, weight: 25 }, { id: 16, minLv: 22, maxLv: 25, weight: 15 }, { id: 118, minLv: 22, maxLv: 26, weight: 12 }] },
       route13: { num: 13, name: 'Route 13', connection: 'Silence Bridge Coast',    biome: 'Coastal Maze',       lvRange: 'Lv. 23–27', tint: 'rgba(14, 116, 144, 0.18)',  prevRoute: 'route12', nextRoute: 'route14', rareRate: 0.04, rareBonus: { id: 83,  minLv: 25, maxLv: 27, isRareBonus: true }, standard: [{ id: 43, minLv: 23, maxLv: 26, weight: 25 }, { id: 69, minLv: 23, maxLv: 26, weight: 25 }, { id: 48, minLv: 24, maxLv: 27, weight: 30 }, { id: 132, minLv: 23, maxLv: 26, weight: 20 }] },
       route14: { num: 14, name: 'Route 14', connection: 'Coastal Cliffside',       biome: 'Windy Bluff',        lvRange: 'Lv. 24–28', tint: 'rgba(15, 118, 110, 0.16)',  prevRoute: 'route13', nextRoute: 'route15', rareRate: 0.04, rareBonus: { id: 123, minLv: 26, maxLv: 28, isRareBonus: true }, standard: [{ id: 44, minLv: 24, maxLv: 27, weight: 25 }, { id: 70, minLv: 24, maxLv: 27, weight: 25 }, { id: 48, minLv: 24, maxLv: 28, weight: 25 }, { id: 17, minLv: 25, maxLv: 28, weight: 25 }] },
-      route15: { num: 15, name: 'Route 15', connection: 'Path to Fuchsia City',    biome: 'Safari Outskirts',   lvRange: 'Lv. 25–29', tint: 'rgba(21, 128, 61, 0.18)',   prevRoute: 'route14', nextRoute: 'route16', rareRate: 0.04, rareBonus: { id: 127, minLv: 27, maxLv: 29, isRareBonus: true }, standard: [{ id: 44, minLv: 25, maxLv: 28, weight: 25 }, { id: 70, minLv: 25, maxLv: 28, weight: 25 }, { id: 48, minLv: 25, maxLv: 29, weight: 25 }, { id: 132, minLv: 25, maxLv: 28, weight: 25 }] },
-      route16: { num: 16, name: 'Route 16', connection: 'Celadon → Cycling Road',  biome: 'West Gate Trail',    lvRange: 'Lv. 18–22', tint: 'rgba(180, 83, 9, 0.14)',    prevRoute: 'route15', nextRoute: 'route17', rareRate: 0.04, rareBonus: { id: 143, minLv: 21, maxLv: 22, isRareBonus: true }, standard: [{ id: 84, minLv: 18, maxLv: 22, weight: 35 }, { id: 20, minLv: 19, maxLv: 22, weight: 25 }, { id: 21, minLv: 18, maxLv: 21, weight: 20 }, { id: 19, minLv: 18, maxLv: 20, weight: 20 }] },
+      route15: { num: 15, name: 'Route 15', connection: 'Path to Fuchsia City',    biome: 'Safari Outskirts',   lvRange: 'Lv. 25–29', tint: 'rgba(21, 128, 61, 0.18)',   prevRoute: 'route14', nextRoute: 'route16', rareRate: 0.04, rareBonus: { id: 127, minLv: 27, maxLv: 29, isRareBonus: true }, standard: [{ id: 44, minLv: 25, maxLv: 28, weight: 25 }, { id: 70, minLv: 25, maxLv: 28, weight: 25 }, { id: 48, minLv: 25, maxLv: 29, weight: 25 }, { id: 132, minLv: 25, maxLv: 28, weight: 25 }, { id: 111, minLv: 25, maxLv: 29, weight: 8 }, { id: 128, minLv: 26, maxLv: 29, weight: 5 }, { id: 115, minLv: 26, maxLv: 29, weight: 4 }] },
+      route16: { num: 16, name: 'Route 16', connection: 'Celadon → Cycling Road',  biome: 'West Gate Trail',    lvRange: 'Lv. 18–22', tint: 'rgba(180, 83, 9, 0.14)',    prevRoute: 'route15', nextRoute: 'route17', rareRate: 0.04, rareBonus: { id: 143, minLv: 21, maxLv: 22, isRareBonus: true }, standard: [{ id: 84, minLv: 18, maxLv: 22, weight: 35 }, { id: 20, minLv: 19, maxLv: 22, weight: 25 }, { id: 21, minLv: 18, maxLv: 21, weight: 20 }, { id: 19, minLv: 18, maxLv: 20, weight: 20 }, { id: 88, minLv: 18, maxLv: 22, weight: 10 }] },
       route17: { num: 17, name: 'Route 17', connection: 'Cycling Road',            biome: 'Highway Overpass',   lvRange: 'Lv. 20–24', tint: 'rgba(234, 88, 12, 0.16)',   prevRoute: 'route16', nextRoute: 'route18', rareRate: 0.04, rareBonus: { id: 78,  minLv: 23, maxLv: 24, isRareBonus: true }, standard: [{ id: 84, minLv: 20, maxLv: 24, weight: 30 }, { id: 22, minLv: 21, maxLv: 24, weight: 25 }, { id: 20, minLv: 20, maxLv: 23, weight: 25 }, { id: 77, minLv: 20, maxLv: 24, weight: 20 }] },
-      route18: { num: 18, name: 'Route 18', connection: 'Cycling Road → Fuchsia',  biome: 'South Coast Road',   lvRange: 'Lv. 21–25', tint: 'rgba(217, 119, 6, 0.15)',   prevRoute: 'route17', nextRoute: 'route19', rareRate: 0.04, rareBonus: { id: 85,  minLv: 24, maxLv: 25, isRareBonus: true }, standard: [{ id: 84, minLv: 21, maxLv: 24, weight: 30 }, { id: 22, minLv: 22, maxLv: 25, weight: 30 }, { id: 20, minLv: 21, maxLv: 24, weight: 20 }, { id: 21, minLv: 21, maxLv: 23, weight: 20 }] },
+      route18: { num: 18, name: 'Route 18', connection: 'Cycling Road → Fuchsia',  biome: 'South Coast Road',   lvRange: 'Lv. 21–25', tint: 'rgba(217, 119, 6, 0.15)',   prevRoute: 'route17', nextRoute: 'route19', rareRate: 0.04, rareBonus: { id: 85,  minLv: 24, maxLv: 25, isRareBonus: true }, standard: [{ id: 84, minLv: 21, maxLv: 24, weight: 30 }, { id: 22, minLv: 22, maxLv: 25, weight: 30 }, { id: 20, minLv: 21, maxLv: 24, weight: 20 }, { id: 21, minLv: 21, maxLv: 23, weight: 20 }, { id: 108, minLv: 21, maxLv: 25, weight: 6 }] },
       route19: { num: 19, name: 'Route 19', connection: 'Fuchsia → Seafoam Isl.',  biome: 'Open Sea',           lvRange: 'Lv. 26–32', tint: 'rgba(3, 105, 161, 0.28)',   prevRoute: 'route18', nextRoute: 'route20', rareRate: 0.04, rareBonus: { id: 131, minLv: 30, maxLv: 32, isRareBonus: true }, standard: [{ id: 72, minLv: 26, maxLv: 31, weight: 35 }, { id: 129, minLv: 26, maxLv: 30, weight: 20 }, { id: 116, minLv: 27, maxLv: 32, weight: 25 }, { id: 90, minLv: 27, maxLv: 31, weight: 20 }] },
-      route20: { num: 20, name: 'Route 20', connection: 'Seafoam → Cinnabar',      biome: 'Volcanic Waters',    lvRange: 'Lv. 28–34', tint: 'rgba(185, 28, 28, 0.22)',   prevRoute: 'route19', nextRoute: 'route21', rareRate: 0.04, rareBonus: { id: 130, minLv: 32, maxLv: 34, isRareBonus: true }, standard: [{ id: 72, minLv: 28, maxLv: 33, weight: 30 }, { id: 120, minLv: 28, maxLv: 33, weight: 25 }, { id: 54, minLv: 28, maxLv: 34, weight: 25 }, { id: 86, minLv: 29, maxLv: 34, weight: 20 }] },
-      route21: { num: 21, name: 'Route 21', connection: 'Pallet → Cinnabar',       biome: 'Tropical Shoreline', lvRange: 'Lv. 28–34', tint: 'rgba(6, 182, 212, 0.20)',   prevRoute: 'route20', nextRoute: 'route22', rareRate: 0.04, rareBonus: { id: 134, minLv: 32, maxLv: 34, isRareBonus: true }, standard: [{ id: 114, minLv: 28, maxLv: 33, weight: 30 }, { id: 72, minLv: 28, maxLv: 33, weight: 25 }, { id: 17, minLv: 29, maxLv: 34, weight: 25 }, { id: 20, minLv: 28, maxLv: 32, weight: 20 }] },
+      route20: { num: 20, name: 'Route 20', connection: 'Seafoam → Cinnabar',      biome: 'Volcanic Waters',    lvRange: 'Lv. 28–34', tint: 'rgba(185, 28, 28, 0.22)',   prevRoute: 'route19', nextRoute: 'route21', rareRate: 0.04, rareBonus: { id: 130, minLv: 32, maxLv: 34, isRareBonus: true }, standard: [{ id: 72, minLv: 28, maxLv: 33, weight: 30 }, { id: 120, minLv: 28, maxLv: 33, weight: 25 }, { id: 54, minLv: 28, maxLv: 34, weight: 25 }, { id: 86, minLv: 29, maxLv: 34, weight: 20 }, { id: 124, minLv: 29, maxLv: 34, weight: 6 }] },
+      route21: { num: 21, name: 'Route 21', connection: 'Pallet → Cinnabar',       biome: 'Tropical Shoreline', lvRange: 'Lv. 28–34', tint: 'rgba(6, 182, 212, 0.20)',   prevRoute: 'route20', nextRoute: 'route22', rareRate: 0.04, rareBonus: { id: 134, minLv: 32, maxLv: 34, isRareBonus: true }, standard: [{ id: 114, minLv: 28, maxLv: 33, weight: 30 }, { id: 72, minLv: 28, maxLv: 33, weight: 25 }, { id: 17, minLv: 29, maxLv: 34, weight: 25 }, { id: 20, minLv: 28, maxLv: 32, weight: 20 }, { id: 138, minLv: 28, maxLv: 33, weight: 5 }, { id: 140, minLv: 28, maxLv: 33, weight: 5 }] },
       route22: { num: 22, name: 'Route 22', connection: 'Viridian → League Gate',  biome: 'Frontier Trail',     lvRange: 'Lv. 3–6',   tint: 'rgba(161, 98, 7, 0.14)',    prevRoute: 'route21', nextRoute: 'route23', rareRate: 0.04, rareBonus: { id: 61,  minLv: 5,  maxLv: 6,  isRareBonus: true }, standard: [{ id: 32, minLv: 3, maxLv: 5, weight: 30 }, { id: 29, minLv: 3, maxLv: 5, weight: 30 }, { id: 56, minLv: 3, maxLv: 6, weight: 25 }, { id: 21, minLv: 3, maxLv: 5, weight: 15 }] },
-      route23: { num: 23, name: 'Route 23', connection: 'Badge Check → Victory Rd',biome: "Champion's Path",    lvRange: 'Lv. 36–44', tint: 'rgba(153, 27, 27, 0.24)',   prevRoute: 'route22', nextRoute: 'route24', rareRate: 0.04, rareBonus: { id: 59,  minLv: 42, maxLv: 44, isRareBonus: true }, standard: [{ id: 22, minLv: 36, maxLv: 42, weight: 25 }, { id: 24, minLv: 37, maxLv: 43, weight: 25 }, { id: 28, minLv: 37, maxLv: 44, weight: 25 }, { id: 57, minLv: 38, maxLv: 44, weight: 25 }] },
+      route23: { num: 23, name: 'Route 23', connection: 'Badge Check → Victory Rd',biome: "Champion's Path",    lvRange: 'Lv. 36–44', tint: 'rgba(153, 27, 27, 0.24)',   prevRoute: 'route22', nextRoute: 'route24', rareRate: 0.04, rareBonus: { id: 59,  minLv: 42, maxLv: 44, isRareBonus: true }, standard: [{ id: 22, minLv: 36, maxLv: 42, weight: 25 }, { id: 24, minLv: 37, maxLv: 43, weight: 25 }, { id: 28, minLv: 37, maxLv: 44, weight: 25 }, { id: 57, minLv: 38, maxLv: 44, weight: 25 }, { id: 106, minLv: 38, maxLv: 43, weight: 5 }, { id: 107, minLv: 38, maxLv: 43, weight: 5 }] },
       route24: { num: 24, name: 'Route 24', connection: 'Cerulean → Nugget Bridge',biome: 'Northern Bridge',    lvRange: 'Lv. 8–13',  tint: 'rgba(59, 130, 246, 0.14)',  prevRoute: 'route23', nextRoute: 'route25', rareRate: 0.04, rareBonus: { id: 4,   minLv: 11, maxLv: 13, isRareBonus: true }, standard: [{ id: 10, minLv: 8, maxLv: 11, weight: 25 }, { id: 13, minLv: 8, maxLv: 11, weight: 25 }, { id: 43, minLv: 9, maxLv: 13, weight: 30 }, { id: 63, minLv: 9, maxLv: 12, weight: 20 }] },
       route25: { num: 25, name: 'Route 25', connection: "Sea Cottage / Bill's Cape",biome: 'Cliffside Cape',    lvRange: 'Lv. 9–14',  tint: 'rgba(14, 165, 233, 0.18)',  prevRoute: 'route24', nextRoute: null,      rareRate: 0.04, rareBonus: { id: 147, minLv: 12, maxLv: 14, isRareBonus: true }, standard: [{ id: 43, minLv: 9, maxLv: 13, weight: 30 }, { id: 69, minLv: 9, maxLv: 13, weight: 30 }, { id: 63, minLv: 10, maxLv: 14, weight: 20 }, { id: 16, minLv: 9, maxLv: 13, weight: 20 }] },
-      route26: { num: 26, name: 'Cerulean Cave', connection: 'Post-Game · Champions Only', biome: 'Mystic Cavern', lvRange: 'Lv. 55–70', tint: 'rgba(76, 29, 149, 0.30)', prevRoute: null, nextRoute: null, postgame: true, rareRate: 0.09, legendaryRate: 0.13, legendary: [144, 145, 146, 150, 151], rareBonus: { id: 150, minLv: 66, maxLv: 70, isRareBonus: true }, standard: [{ id: 149, minLv: 55, maxLv: 62, weight: 14 }, { id: 65, minLv: 55, maxLv: 62, weight: 20 }, { id: 130, minLv: 55, maxLv: 62, weight: 20 }, { id: 112, minLv: 56, maxLv: 63, weight: 18 }, { id: 143, minLv: 56, maxLv: 63, weight: 16 }, { id: 59, minLv: 55, maxLv: 62, weight: 12 }] }
+      route26: { num: 26, name: 'Cerulean Cave', connection: 'Post-Game · Champions Only', biome: 'Mystic Cavern', lvRange: 'Lv. 55–70', tint: 'rgba(76, 29, 149, 0.30)', prevRoute: null, nextRoute: null, postgame: true, rareRate: 0.09, rareBonus: { id: 132, minLv: 60, maxLv: 64, isRareBonus: true }, standard: [{ id: 149, minLv: 55, maxLv: 62, weight: 14 }, { id: 65, minLv: 55, maxLv: 62, weight: 20 }, { id: 130, minLv: 55, maxLv: 62, weight: 20 }, { id: 112, minLv: 56, maxLv: 63, weight: 18 }, { id: 143, minLv: 56, maxLv: 63, weight: 16 }, { id: 59, minLv: 55, maxLv: 62, weight: 12 }] }
     };
 
     function pickWeightedWild(routeId = ACTIVE_ROUTE_ID) {
@@ -507,10 +514,13 @@
       if (table.rareBonus && Math.random() < balancedRareRate) {
         return table.rareBonus;
       }
-      const total = table.standard.reduce((a, b) => a + b.weight, 0);
+      // the species you're on a catch streak with shows up a bit more often
+      const st = shinyStreak();
+      const wt = w => w.weight * (st && st.id === w.id ? 1.6 : 1);
+      const total = table.standard.reduce((a, b) => a + wt(b), 0);
       let r = Math.random() * total;
       for (const w of table.standard) {
-        r -= w.weight;
+        r -= wt(w);
         if (r <= 0) return { ...w, isRareBonus: false };
       }
       return { ...table.standard[0], isRareBonus: false };
@@ -728,7 +738,7 @@
     const signs = [
       { x: 815, y: 405, text: '🪧 ROUTE 1 · North to Viridian Meadow · South to Pallet Outskirts' },
       { x: 800, y: 705, text: '🌿 Wild Pokémon have authentic IVs, EVs & Natures—tap your status chip to inspect!' },
-      { x: 690, y: 910, text: '✨ Rumor: Rare Eevee (3%) & Shiny Pokémon (1/128) hide in Route 1 grass!' },
+      { x: 690, y: 910, text: '✨ Rumor: Rare Eevee & Shiny Pokémon (1 in 40) hide in Route 1 grass!' },
       { x: 945, y: 1075, text: '🎒 Collect Coins, Berries, Potions & rare Great/Ultra/Master Balls around the route!' }
     ];
 
@@ -827,6 +837,7 @@
     let battleRazzActive = false;
     let battleBusy = false;
     let encounterCooldown = 0;
+    let wanderT = 30;
 
     const input = { dx: 0, dy: 0, mag: 0, joyId: null, originX: 0, originY: 0 };
     const keys = {};
@@ -975,7 +986,8 @@
       const patch = grassPatches[uid % grassPatches.length];
       const proto = pickWeightedWild();
       const sp = SPECIES_DB[proto.id];
-      const isShiny = Math.random() < SHINY_RATE;
+      const isShiny = Math.random() < shinyChanceFor(proto.id);
+      if (isShiny) setTimeout(() => { try { showToast('✨ Something is sparkling nearby! Look for the gold dot on your map.'); } catch (_) {} }, 700);
       const lv = proto.minLv + Math.floor(Math.random() * (proto.maxLv - proto.minLv + 1));
       const ivs = rollIVs();
       const evs = zeroEVs();
@@ -3380,6 +3392,13 @@
       if (Array.isArray(save.party) && save.party.length < 6 && !save.party.includes(newMon.uid)) { save.party.push(newMon.uid); newMon._joinedParty = true; }
       if (!save.speciesCandy) save.speciesCandy = {};
       save.speciesCandy[wildMon.id] = (save.speciesCandy[wildMon.id] || 0) + 3;
+      // shiny catch streak: catching the same species in a row raises its shiny odds
+      const prevStreak = save.shinyStreak && save.shinyStreak.id === wildMon.id ? save.shinyStreak.n || 0 : 0;
+      save.shinyStreak = { id: wildMon.id, n: prevStreak + 1 };
+      if (prevStreak + 1 >= 2) {
+        const odds = Math.round(1 / (SHINY_RATE + (SHINY_STREAK_BEST - SHINY_RATE) * Math.min(10, prevStreak + 1) / 10));
+        setTimeout(() => { try { showToast(`🔗 ${wildMon.name} catch streak ×${prevStreak + 1}: shiny odds now 1 in ${odds}`); } catch (_) {} }, 1800);
+      }
       caughtCount = save.caughtCount;
       writeSave(save);
       return newMon;
@@ -4222,9 +4241,47 @@
       route21: 131, route22: 34, route23: 68, route24: 64, route25: 148, route26: 149
     };
     const ALPHA_COOLDOWN_MS = 20 * 60 * 1000;
+
+    // ===== v25.8 LEGENDARY HUNTS =====
+    // Each legendary waits at one spot once you've reached the right point in the story.
+    // It fights like an Alpha; if it faints it flees and comes back after the cooldown. Catch it to keep it.
+    const LEGENDS = [
+      { id: 145, rid: 'route10', lv: 34, unlock: 'Earn the Thunder Badge', need: s => (s.badges || []).includes('vermilion') },
+      { id: 144, rid: 'route19', lv: 42, unlock: 'Earn the Soul Badge', need: s => (s.badges || []).includes('fuchsia') },
+      { id: 146, rid: 'route23', lv: 50, unlock: 'Earn all 8 Gym Badges', need: s => (s.badges || []).length >= 8 },
+      { id: 150, rid: 'route26', lv: 70, unlock: 'Become the Indigo Champion', need: s => !!s.hallOfFame },
+      { id: 151, rid: 'route1', lv: 50, unlock: 'Catch Zapdos, Articuno, Moltres and Mewtwo', need: s => [144, 145, 146, 150].every(i => ((s.legendaries || {})[i] || {}).caught) }
+    ];
+    function legendFor(rid, s) {
+      s = s || loadSave() || {};
+      const L = LEGENDS.find(l => l.rid === rid); if (!L) return null;
+      const rec = (s.legendaries || {})[L.id] || {};
+      if (rec.caught || !L.need(s)) return null;
+      return { L, rec };
+    }
+    function legendStatus() {
+      const s = loadSave() || {};
+      return LEGENDS.map(L => { const rec = (s.legendaries || {})[L.id] || {}; return { id: L.id, name: SPECIES_DB[L.id].name, rid: L.rid, routeName: (ROUTE_TABLES[L.rid] || {}).name || L.rid, lv: L.lv, unlock: L.unlock, unlocked: L.need(s), caught: !!rec.caught, fled: rec.fled || 0 }; });
+    }
+    function recordLegend(mon, caught) {
+      const s = loadSave() || {};
+      s.legendaries = s.legendaries || {};
+      const rec = s.legendaries[mon.id] || {};
+      if (caught) { rec.caught = true; rec.caughtAt = Date.now(); } else { rec.at = Date.now(); rec.fled = (rec.fled || 0) + 1; }
+      s.legendaries[mon.id] = rec;
+      writeSave(s);
+      if (window.__EXPLORE_WORLD && window.__EXPLORE_WORLD.onAlphaDone) window.__EXPLORE_WORLD.onAlphaDone(mon.alphaRid);
+      setTimeout(() => showToast(caught ? `🌟 You caught the legendary ${mon.name}!` : `${mon.name} fled! It will return to ${(ROUTE_TABLES[mon.alphaRid] || {}).name || 'its home'} in about 20 minutes.`), 400);
+    }
+
     function alphaInfo(rid) {
       const rt = ROUTE_TABLES[rid]; const id = ALPHA_TABLE[rid];
       if (!rt || !id || !SPECIES_DB[id]) return null;
+      const lg = legendFor(rid);
+      if (lg) {
+        const ready = !lg.rec.at || (Date.now() - lg.rec.at) > ALPHA_COOLDOWN_MS;
+        return { rid, id: lg.L.id, name: SPECIES_DB[lg.L.id].name, lv: lg.L.lv, wins: 0, ready, legendary: true, returnsInMin: ready ? 0 : Math.ceil((ALPHA_COOLDOWN_MS - (Date.now() - lg.rec.at)) / 60000) };
+      }
       const maxLv = Math.max(...rt.standard.map(s => s.maxLv), rt.rareBonus ? rt.rareBonus.maxLv : 0);
       const s = loadSave() || {};
       const rec = (s.alphas || {})[rid] || {};
@@ -4241,7 +4298,7 @@
       const boosted = Object.assign({}, stats, { atk: Math.round(stats.atk * 1.15), spa: Math.round(stats.spa * 1.15), def: Math.round(stats.def * 1.1), spd: Math.round(stats.spd * 1.1) });
       return {
         uid: 'alpha_' + rid, id: info.id, name: sp.name, loco: sp.loco, lv: info.lv, ivs, evs: zeroEVs(), nature, stats: boosted,
-        hp: stats.hp * 2, maxHp: stats.hp * 2, isShiny: Math.random() < SHINY_RATE * 2, isRareBonus: false, isAlpha: true, alphaRid: rid,
+        hp: stats.hp * (info.legendary ? 1.6 : 2), maxHp: stats.hp * (info.legendary ? 1.6 : 2), isShiny: Math.random() < SHINY_RATE * (info.legendary ? 1 : 2), isRareBonus: false, isAlpha: true, isLegendaryHunt: !!info.legendary, alphaRid: rid,
         enraged: false, alphaTurn: 0, charged: false, color: sp.color, x: 0, y: 0, mode: 'wander', domEl: null
       };
     }
@@ -4264,6 +4321,7 @@
       return rec;
     }
     function grantAlphaRewards(mon, caught) {
+      if (mon.isLegendaryHunt) { recordLegend(mon, caught); return; }
       const rec = recordAlphaWin(mon.alphaRid, caught);
       const first = rec.wins === 1;
       const stones = ['fireStone', 'waterStone', 'thunderStone', 'leafStone'];
@@ -4334,7 +4392,7 @@
       battleState.playerStages = { atk: 0, def: 0 };
       battleState.enemyStages = { atk: 0, def: 0 };
       if (wildMon.mode === 'sleep') { battleState.enemyStatus = 'SLP'; battleState.enemySleepCount = 0; wildMon.sneakCaught = true; }
-      if (wbOverlay) { wbOverlay.classList.toggle('is-alpha', !!wildMon.isAlpha); wbOverlay.classList.remove('is-enraged'); }
+      if (wbOverlay) { wbOverlay.classList.toggle('is-alpha', !!wildMon.isAlpha); wbOverlay.classList.toggle('is-legend', !!wildMon.isLegendaryHunt); wbOverlay.classList.remove('is-enraged'); }
       if (window.__EXPLORE_WORLD) window.__EXPLORE_WORLD.onSeen(wildMon.id);
       input.dx = 0; input.dy = 0; input.mag = 0;
 
@@ -4378,7 +4436,7 @@
         wbPlayerImg.className = 'wb-sprite';
         wbPlayerImg.style.opacity = '0';
 
-        wbLog.textContent = wildMon.isAlpha ? `👑 The Alpha ${wildMon.isShiny ? '✨ Shiny ' : ''}${wildMon.name} awakens!` : `${wildMon.isRareBonus ? '💎 RARE ENCOUNTER! ' : ''}A wild ${wildMon.isShiny ? '✨ Shiny ' : ''}${wildMon.name} appeared!`;
+        wbLog.textContent = wildMon.isLegendaryHunt ? `🌟 The legendary ${wildMon.isShiny ? '✨ Shiny ' : ''}${wildMon.name} appears!` : wildMon.isAlpha ? `👑 The Alpha ${wildMon.isShiny ? '✨ Shiny ' : ''}${wildMon.name} awakens!` : `${wildMon.isRareBonus ? '💎 RARE ENCOUNTER! ' : ''}A wild ${wildMon.isShiny ? '✨ Shiny ' : ''}${wildMon.name} appeared!`;
         updateBattleHud();
         setBattleButtonsEnabled(false);
 
@@ -4415,7 +4473,7 @@
           triggerPlayerLaunchAnim();
           playTone(620, 0.1, 'triangle', 0.1, 0);
           spawnWbParticles(viewW * 0.28, viewH * 0.56, playerMon.accent || '#38bdf8', 20);
-          if (wildMon.isAlpha) { wbLog.textContent = `The Alpha ${wildMon.name} roars! It's far stronger than normal. Go, ${playerMon.name}!`; } else
+          if (wildMon.isLegendaryHunt) { wbLog.textContent = `The legendary ${wildMon.name} won't go down easily. Go, ${playerMon.name}!`; } else if (wildMon.isAlpha) { wbLog.textContent = `The Alpha ${wildMon.name} roars! It's far stronger than normal. Go, ${playerMon.name}!`; } else
           wbLog.textContent = wildMon.sneakCaught ? `You snuck up on a sleeping ${wildMon.name}! It's still asleep. Go, ${playerMon.name}!` : `Go, ${playerMon.name}! Choose your move!`;
           setBattleButtonsEnabled(true);
         }, 980);
@@ -4507,9 +4565,15 @@
           if (isBossStage) {
             const save = loadSave() || {};
             if (!Array.isArray(save.badges)) save.badges = [];
-            const firstBadge = !save.badges.includes(gym.id);
-            if (firstBadge) save.badges.push(gym.id);
+            if (!Array.isArray(save.leagueClears)) save.leagueClears = [];
+            const clearList = gym.league ? save.leagueClears : save.badges;   // Elite Four / Champion count as league clears
+            const firstBadge = !clearList.includes(gym.id);
+            if (firstBadge) clearList.push(gym.id);
+            if (gym.id === 'champion' && firstBadge) {
+              save.hallOfFame = { date: new Date().toISOString(), partner: playerMon.name, partnerLv: playerMon.lv, partnerId: playerMon.id, shiny: !!playerMon.isShiny };
+            }
             activeGymBattle.firstBadge = firstBadge;
+            if (window.__bumpDaily) setTimeout(() => window.__bumpDaily('gym'), 0);
             inventory.coins = (inventory.coins || 0) + (gym.rewardCoins || 250);
             if (gym.rewardBall) inventory[gym.rewardBall] = (inventory[gym.rewardBall] || 0) + (gym.rewardBallQty || 3);
             if (gym.rewardTmKey) inventory[gym.rewardTmKey] = (inventory[gym.rewardTmKey] || 0) + 1;
@@ -4533,7 +4597,8 @@
           const wasFirstBadge = isBossStage ? activeGymBattle.firstBadge : false;
           setTimeout(() => {
             endWildBattle(false);
-            if (isBossStage && window.__showBadgeAward) window.__showBadgeAward(gym, wasFirstBadge, () => { if (typeof cbWin === 'function') cbWin(isBossStage); });
+            if (isBossStage && gym.id === 'champion' && wasFirstBadge && window.__showHallOfFame) { if (typeof cbWin === 'function') cbWin(isBossStage); window.__showHallOfFame(); }
+            else if (isBossStage && window.__showBadgeAward) window.__showBadgeAward(gym, wasFirstBadge, () => { if (typeof cbWin === 'function') cbWin(isBossStage); });
             else if (typeof cbWin === 'function') cbWin(isBossStage);
           }, isBossStage ? 2100 : 1250);
           return;
@@ -4602,8 +4667,8 @@
       showBattleBanner(leveled ? 'LEVEL UP!' : 'VICTORY!', leveled ? `Lv. ${playerMon.lv} · +${expGain} EXP` : `+${expGain} EXP`, leveled ? '#fde047' : '#4ade80');
       if (leveled) levelUpBurst();
       const defeatedName = (activeWild && activeWild.name) || 'Wild Pokémon';
-      wbLog.textContent = `${activeWild && activeWild.isAlpha ? '👑 Alpha' : 'Wild'} ${defeatedName} fainted! +${expGain} EXP${leveled ? ` · LEVEL UP to Lv.${playerMon.lv}!` : ''}`;
-      if (activeWild && activeWild.isAlpha) { grantAlphaRewards(activeWild, false); showBattleBanner('ALPHA DEFEATED!', `+${expGain} EXP`, '#fde047'); }
+      wbLog.textContent = `${activeWild && activeWild.isLegendaryHunt ? '🌟 The legendary' : activeWild && activeWild.isAlpha ? '👑 Alpha' : 'Wild'} ${defeatedName} fainted! +${expGain} EXP${leveled ? ` · LEVEL UP to Lv.${playerMon.lv}!` : ''}`;
+      if (activeWild && activeWild.isAlpha) { const lgd = activeWild.isLegendaryHunt; grantAlphaRewards(activeWild, false); showBattleBanner(lgd ? 'IT FLED!' : 'ALPHA DEFEATED!', lgd ? 'It will return later' : `+${expGain} EXP`, '#fde047'); }
       spawnFloatingPop(`+${expGain} EXP`, false, 'is-buff');
       playTone(587.33, 0.12, 'triangle', 0.12, 0);
       playTone(880, 0.22, 'triangle', 0.14, 0.12);
@@ -4656,7 +4721,8 @@
       const stageLabel = activeGymBattle.isBoss ? `👑 APEX BOSS` : `GUARDIAN ${stageIdx + 1}/${totalStages}`;
       if (wbRouteTag) wbRouteTag.textContent = `🏛️ ${gym.city.toUpperCase()} · ${stageLabel}`;
       if (wbBgLayer) {
-        wbBgLayer.style.backgroundImage = `linear-gradient(180deg, rgba(6,10,20,0.45), rgba(6,10,20,0.72)), url('./gym-${gym.id}.jpg')`;
+        const lbStage = LEAGUE_BACKDROPS[gym.backdropId || gym.id];
+        wbBgLayer.style.backgroundImage = `linear-gradient(180deg, rgba(6,10,20,0.45), rgba(6,10,20,0.72)), url('${lbStage ? mediaPath(lbStage[0]) : `./gym-${gym.backdropId || gym.id}.jpg`}')`;
         wbBgLayer.style.backgroundSize = 'cover';
         wbBgLayer.style.backgroundPosition = 'center';
       }
@@ -4764,7 +4830,7 @@
     }
 
     // ===== v24.8 STATUS ENGINE =====
-    function statusSideName(isEnemy) { return isEnemy ? `${activeWild.isAlpha ? 'Alpha' : 'Wild'} ${activeWild.name}` : playerMon.name; }
+    function statusSideName(isEnemy) { return isEnemy ? `${activeWild.isLegendaryHunt ? 'Legendary' : activeWild.isAlpha ? 'Alpha' : 'Wild'} ${activeWild.name}` : playerMon.name; }
     function statusSpot(isEnemy) { return isEnemy ? [viewW * 0.72, viewH * 0.30] : [viewW * 0.28, viewH * 0.56]; }
     function canAfflict(isEnemy, st) {
       const types = getSpeciesTypes(isEnemy ? activeWild.id : playerMon.id);
@@ -5043,7 +5109,7 @@
       wbEnemyImg.classList.add('lunge-left');
 
       const { dmg, eff, isCrit } = computeTacticalDamage(activeWild, playerMon, eMove, battleState.enemyStages, battleState.playerStages, battleState.enemyStatus);
-      wbLog.textContent = `${activeWild.isAlpha ? 'Alpha' : 'Wild'} ${activeWild.name} used ${eMove.name}!`;
+      wbLog.textContent = `${activeWild.isLegendaryHunt ? 'Legendary' : activeWild.isAlpha ? 'Alpha' : 'Wild'} ${activeWild.name} used ${eMove.name}!`;
       playTone(230, 0.14, 'sawtooth', 0.10, 0);
       showMoveBanner(eMove.name, TYPE_COLORS[eMove.type] || '#f87171', false);
       spawnAttackVfx(false, TYPE_COLORS[eMove.type] || '#f87171', eMove.vfx);
@@ -5293,7 +5359,7 @@
 
       const hpRatio = Math.max(0, targetMon.hp / Math.max(1, targetMon.maxHp));
       const lowLvBonus = targetMon.lv <= 8 ? 0.14 : 0;
-      const legendPenalty = ([144, 145, 146, 150, 151].includes(targetMon.id) && targetMon.lv >= 55 ? 0.32 : 1) * (targetMon.isAlpha ? (targetMon.enraged ? 0.55 : 0.4) : 1);
+      const legendPenalty = targetMon.isLegendaryHunt ? (targetMon.enraged ? 0.6 : 0.45) : ([144, 145, 146, 150, 151].includes(targetMon.id) && targetMon.lv >= 55 ? 0.32 : 1) * (targetMon.isAlpha ? (targetMon.enraged ? 0.55 : 0.4) : 1);
       const baseChance = (0.50 + (1 - hpRatio) * 0.46 + lowLvBonus) * legendPenalty;
       const razzMult = battleRazzActive ? 1.35 : 1.0;
       const statusMult = (battleState.enemyStatus === 'SLP' || battleState.enemyStatus === 'FRZ') ? 1.40 : (battleState.enemyStatus ? 1.25 : 1.0);
@@ -5396,6 +5462,15 @@
 
 
       if (encounterCooldown > 0) encounterCooldown -= dt;
+      // wild Pokémon wander off now and then and new ones arrive (fresh encounters + fresh shiny rolls)
+      if (!inBattle) {
+        wanderT = (typeof wanderT === 'number' ? wanderT : 30) - dt;
+        if (wanderT <= 0) {
+          wanderT = 30 + Math.random() * 20;
+          const far = wildSpawns.filter(w => !w.isShiny && !w.isAlpha && !w.noticed && Math.hypot(w.x - playerMon.x, w.y - playerMon.y) > 260);
+          if (far.length) { const w = far[Math.floor(Math.random() * far.length)]; respawnOneWild(w); }
+        }
+      }
       if (routeTransitionLock > 0) routeTransitionLock -= dt;
 
       // Respawn overworld items periodically if under 6
@@ -6003,6 +6078,7 @@
       startAlphaBattle: (rid) => startAlphaBattle(rid),
       isInBattle: () => inBattle,
       isGymBattle: () => !!activeGymBattle,
+      legendStatus,
       setAnimatedSpriteSrc: (el, id, shiny) => setAnimatedSpriteSrc(el, id, shiny),
       getActiveRouteId: () => ACTIVE_ROUTE_ID,
       openPcStorage: () => openPcStorage(false),

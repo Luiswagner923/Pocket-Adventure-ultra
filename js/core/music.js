@@ -7,6 +7,7 @@
      battle.mp3     wild encounters: starts on the encounter, plays until the battle ends
      gym.mp3        gym trials, gym battles and the Indigo League (falls back to battle.mp3)
      evolution.mp3  plays while a Pokémon evolves (without it, the current song keeps playing)
+     elite4.mp3     Elite Four & Champion: cutscenes, chamber walk and battles (falls back to gym.mp3)
    A missing file is simply skipped. */
 (() => {
   const M = './music/';
@@ -18,7 +19,8 @@
     explore: [M + 'explore.mp3', './explore.mp3', '@sanctuary'],
     battle: [M + 'battle.mp3', './battle.mp3'],
     gym: [M + 'gym.mp3', './gym.mp3', '@battle'],
-    evolution: [M + 'evolution.mp3', './evolution.mp3']
+    evolution: [M + 'evolution.mp3', './evolution.mp3'],
+    elite4: [M + 'elite4.mp3', './elite4.mp3', './elite 4.mp3', '@gym']
   };
   const VOL = 0.7, FADE_MS = 700;
   const pool = new Map(), missing = new Set();
@@ -68,8 +70,11 @@
     const battleOpen = shown('wild-battle-overlay');
     const gymBattle = !!(pa.isGymBattle && pa.isGymBattle());
     const gymScene = shown('gym-floor-overlay') || shown('gym-cutscene-overlay') || !!document.querySelector('.gs-overlay');
-    if (battleOpen || (battleKind && Date.now() - battleAt < 4000)) return (gymBattle || gymScene || battleKind === 'gym') ? 'gym' : 'battle';
-    if (gymScene) return 'gym';
+    // Elite Four & Champion challenges have their own song, from the first cutscene until you leave the chamber
+    const trial = window.__PA_TRIAL;
+    const gymKey = trial && trial.league && (trial.kind === 'elite' || trial.kind === 'champion') ? 'elite4' : 'gym';
+    if (battleOpen || (battleKind && Date.now() - battleAt < 4000)) return (gymBattle || gymScene || battleKind === 'gym') ? gymKey : 'battle';
+    if (gymScene) return gymKey;
     const s = screenName();
     if (s === 'start') return 'title';
     if (s === 'starter' || s === 'hatch') return 'starter';
@@ -83,7 +88,7 @@
     const src = key ? resolve(key) : null;
     if (key === 'evolution' && !src) return; // no evolution.mp3: keep the current song playing
     // each new encounter / gym visit starts its track from the top; other tracks resume where they left off
-    const fresh = (key === 'battle' || key === 'gym' || key === 'evolution') && lastKey !== key;
+    const fresh = (key === 'battle' || key === 'gym' || key === 'evolution' || key === 'elite4') && lastKey !== key;
     lastKey = key;
     if (src && src === current) {
       const a = audio(src);

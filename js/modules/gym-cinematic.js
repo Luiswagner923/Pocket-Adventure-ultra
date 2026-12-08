@@ -55,6 +55,7 @@
   // ---- PART 1: CINEMATIC GYM INTRO (MP4 OR 3-SHOT ANIME KEYFRAME CUTSCENE) ----
   function playGymCutscene(gym, onDone) {
     clearCutsceneTimers();
+    window.__PA_TRIAL = gym;
     cutOverlay.classList.remove('hidden');
     cutOverlay.setAttribute('aria-hidden', 'false');
     if (cutBadge) cutBadge.textContent = `🏛️ ${gym.city.toUpperCase()} TRIAL`;
@@ -84,35 +85,86 @@
       cutVideo.classList.add('hidden');
       cutStage.classList.remove('hidden');
 
-      const isPewter = gym.id === 'pewter';
-      const shots = isPewter ? [
+      // 3-scene story for every gym (pictures: ./gym-<id>-frame1..3.jpg)
+      const STORIES = {
+        pewter: [
+          ['PEWTER STONE CAVERN', 'Wild Geodude and a towering Onix fiercely guard this trainer-less Kanto arena...'],
+          ['CHALLENGER CRUSHED', 'A wild Pidgeotto challenged their territory — Onix & Geodude overwhelmed it with Rock Throw!'],
+          ['YOUR TRIAL BEGINS', 'The defeated challenger retreats. Step onto the arena floor and face the Rock Guardians!']
+        ],
+        cerulean: [
+          ['THE FLOODED ARENA', 'A wild Sandshrew wanders too close to the pools — Golduck and Staryu open fire!'],
+          ['TIDAL CRASH', 'Water Gun meets Swift! The Sandshrew is blasted clean off the rocks.'],
+          ['YOUR TRIAL BEGINS', 'The waters settle. Somewhere in the depths, the Apex Starmie waits. Face the Tide Guardians!']
+        ],
+        vermilion: [
+          ['THE POWER PLANT', 'Voltorb and Magnemite crackle across the factory floor, guarding the generators...'],
+          ['SHORT CIRCUIT', 'A wild Cubone barged in — and was met by a storm of Thunderbolts!'],
+          ['APEX RAICHU', 'Lightning splits the air as the Apex Raichu takes the stage. Survive the Storm Guardians!']
+        ],
+        celadon: [
+          ['THE GREENHOUSE', 'Bellsprout and Oddish tend the blooming greenhouse in peaceful silence...'],
+          ['TANGLED UP', 'A wild Mankey stomped through the flowerbeds — Vine Whip and Razor Leaf sent it flying!'],
+          ['APEX VILEPLUME', 'The Apex Vileplume unfurls its great bloom over the garden. Brave the Bloom Guardians!']
+        ],
+        fuchsia: [
+          ['THE HIDDEN DOJO', 'Golbat and Koffing drift through the purple haze of an empty ninja dojo...'],
+          ['POISON CLOUD', 'A wild Machoke picked a fight — and was swallowed by a wave of Sludge!'],
+          ['YOUR TRIAL BEGINS', 'Wings beat above the dojo floor and the haze thickens. The Miasma Guardians await!']
+        ],
+        saffron: [
+          ['THE PSYCHIC HALL', 'Kadabra and Drowzee hover among the floating crystals, sensing every intruder...'],
+          ['MIND OVER MATTER', 'A wild fighter stormed the hall — Psybeam and Confusion sent it reeling!'],
+          ['APEX ALAKAZAM', 'Spoons rise in a ring of light as the Apex Alakazam opens its eyes. Face the Mind Guardians!']
+        ],
+        cinnabar: [
+          ['THE LAVA CAVERN', 'Growlithe and Ponyta guard the bridges over the molten cavern...'],
+          ['TRIAL BY FIRE', 'A wild Pinsir charged across the lava — Flamethrower drove it straight back!'],
+          ['APEX MAGMAR', 'A ring of fire erupts as the Apex Magmar rises from the magma. Withstand the Ember Guardians!']
+        ],
+        lorelei: [
+          ['THE FROZEN CHAMBER', 'Dewgong and Cloyster glide across the frozen floor of the first chamber...'],
+          ['FLASH FREEZE', 'A wild Ponyta charged across the ice — and was frozen in its tracks by an Ice Beam!'],
+          ['GLACIER LAPRAS', 'A haunting song fills the hall as the Glacier Lapras appears upon its throne of ice.']
+        ],
+        bruno: [
+          ['THE IRON DOJO', 'Hitmonlee and Hitmonchan spar in the stone ring of the second chamber...'],
+          ['KNOCKOUT', 'A wild Tauros stampeded into the ring — Fire Punch and High Jump Kick stopped it cold!'],
+          ['TITAN MACHAMP', 'Four fists slam the floor as the Titan Machamp steps into the ring.']
+        ],
+        agatha: [
+          ['THE HAUNTED HALL', 'Haunter and Golbat flicker between the candles of the third chamber...'],
+          ['NIGHTMARE', 'A wild Exeggutor wandered into the hall — and was swallowed by a Shadow Ball!'],
+          ['PHANTOM GENGAR', 'The candles die. A wide grin appears in the dark: the Phantom Gengar.']
+        ],
+        lance: [
+          ["THE DRAGON'S DEN", 'Dragonair circle the misty peaks of the final chamber...'],
+          ['HYPER BEAM', 'A wild Charizard challenged the den — Gyarados answered with a Hyper Beam!'],
+          ['ELDER DRAGONITE', 'Thunderous wingbeats shake the hall as the Elder Dragonite descends.']
+        ],
+        champion: [
+          ['THE HALL OF CHAMPIONS', 'Golden light fills the last hall of the Indigo Plateau...'],
+          ['THE CROWNED PACK', 'Pidgeot, Alakazam and Rhydon stand guard before the Champion\'s throne.'],
+          ['THE FINAL BATTLE', 'Your partner steps forward. Only one challenger in a generation stands here.']
+        ],
+        viridian: [
+          ['THE EARTHEN COLOSSEUM', 'Rhyhorn and Dugtrio rumble across the cracked floor of the colosseum...'],
+          ['EARTHQUAKE', 'A wild Machoke hurled boulders — Rhyhorn and Dugtrio shook the whole arena!'],
+          ['APEX RHYDON', 'The Apex Rhydon roars from its throne of stone. The final trial: the Earth Guardians!']
+        ]
+      };
+      const gid = gym.rematchOf || gym.id;
+      const story = STORIES[gid];
+      const shots = story ? story.map(([title, caption], i) => ({
+        img: `./${gym.league ? 'e4' : 'gym'}-${gid}-frame${i + 1}.jpg`,   // Elite Four & Champion pictures are e4-<name>-frameN.jpg
+        tag: `SCENE ${i + 1} / 3 · ${title}`,
+        caption,
+        anim: ['pan-in', 'impact-zoom', 'boss-rise'][i],
+        flash: i === 1,
+        dur: i === 1 ? 3600 : 3400
+      })) : [
         {
-          img: './gym-pewter-frame1.jpg',
-          tag: 'SCENE 1 / 3 · PEWTER STONE CAVERN',
-          caption: 'Wild Geodude and a towering Onix fiercely guard this trainer-less Kanto arena...',
-          anim: 'pan-in',
-          flash: false,
-          dur: 3400
-        },
-        {
-          img: './gym-pewter-frame2.jpg',
-          tag: 'SCENE 2 / 3 · CHALLENGER CRUSHED',
-          caption: 'A wild Pidgeotto challenged their territory — Onix & Geodude overwhelmed it with Rock Throw!',
-          anim: 'impact-zoom',
-          flash: true,
-          dur: 3600
-        },
-        {
-          img: './gym-pewter-frame3.jpg',
-          tag: 'SCENE 3 / 3 · YOUR TRIAL BEGINS',
-          caption: 'The defeated challenger retreats. Step onto the arena floor and face the Rock Guardians!',
-          anim: 'boss-rise',
-          flash: false,
-          dur: 3400
-        }
-      ] : [
-        {
-          img: `./gym-${gym.id}.jpg`,
+          img: `./gym-${gid}.jpg`,
           tag: `SCENE 1 / 2 · ${gym.city.toUpperCase()}`,
           caption: `Wild ${gym.type}-type Guardians rule this trainer-less Kanto arena...`,
           anim: 'pan-in',
@@ -120,7 +172,7 @@
           dur: 2800
         },
         {
-          img: `./gym-${gym.id}.jpg`,
+          img: `./gym-${gid}.jpg`,
           tag: `SCENE 2 / 2 · APEX GUARDIAN AWAITS`,
           caption: `Walk through the arena, defeat every Guardian, and claim the ${gym.badgeName}!`,
           anim: 'impact-zoom',
@@ -128,16 +180,22 @@
           dur: 2800
         }
       ];
+      // preload the next pictures so scenes switch instantly
+      shots.forEach(sh => { const im = new Image(); im.src = sh.img; });
 
       let elapsed = 0;
       shots.forEach((shot, i) => {
         const t = setTimeout(() => {
           if (finished) return;
+          // use the story picture if it exists, otherwise the arena's backdrop
+          const fallback = window.__gymBackdropUrl ? window.__gymBackdropUrl(gym) : `./gym-${gid}.jpg`;
+          const showImg = (url) => { if (finished) return; cutBg.style.backgroundImage = `url('${url}')`; const bl = cutStage.querySelector('.gym-cutscene-blur'); if (bl) bl.style.backgroundImage = `url('${url}')`; };
+          const probe = new Image(); probe.onload = () => showImg(shot.img); probe.onerror = () => showImg(fallback); probe.src = shot.img;
           cutBg.style.backgroundImage = `url('${shot.img}')`;
           // blurred copy behind the picture fills the screen, so the whole picture fits without being cut off
           let blur = cutStage.querySelector('.gym-cutscene-blur');
           if (!blur) { blur = document.createElement('div'); blur.className = 'gym-cutscene-blur'; cutStage.insertBefore(blur, cutBg); }
-          blur.style.backgroundImage = `url('${shot.img}')`;
+          if (!blur.style.backgroundImage) blur.style.backgroundImage = `url('${shot.img}')`;
           cutBg.className = `gym-cutscene-bg ${shot.anim}`;
           if (cutShotTag) cutShotTag.textContent = shot.tag;
           if (cutCaption) cutCaption.textContent = shot.caption;
@@ -232,6 +290,7 @@
   }
 
   function closeGymFloor(openGymModalAfter) {
+    window.__PA_TRIAL = null;
     if (floorRaf) cancelAnimationFrame(floorRaf);
     floorRaf = 0;
     walkDir = 0;
@@ -324,6 +383,7 @@
   }
 
   function startGymFloorWalkthrough(gym) {
+    window.__PA_TRIAL = gym;
     const team = (gym && Array.isArray(gym.team) && gym.team.length) ? gym.team : [{ id: 74, lv: 8 }, { id: 75, lv: 10 }, { id: 95, lv: 12 }];
     const spacing = 290;
     const positions = team.map((_, idx) => 280 + idx * spacing);
@@ -340,7 +400,7 @@
     };
 
     if (floorBg) {
-      floorBg.style.backgroundImage = `url('./gym-${gym.id}.jpg')`;
+      floorBg.style.backgroundImage = `url('${window.__gymBackdropUrl ? window.__gymBackdropUrl(gym) : `./gym-${gym.id}.jpg`}')`;
       floorBg.style.backgroundPosition = '0% center';
     }
     floorTrack.style.width = `${trackWidth}px`;
